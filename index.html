@@ -34,7 +34,20 @@ main{max-width:1240px}
 }
 @media(max-width:359px){#cards{grid-template-columns:1fr}}
 @media print{#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.stack span,.payment dt::before{print-color-adjust:exact}}
-</style><section id="login" style="max-width:380px;margin:12vh auto;padding:24px"><h1>우리집 자산관리</h1><p>가족 전용 로그인</p><form id="loginform"><label>이메일<input id="email" type="email" autocomplete="username" required></label><label>비밀번호<input id="password" type="password" autocomplete="current-password" required></label><p><button class="primary" type="submit">로그인</button></p><small id="loginstatus" role="status"></small></form></section><main hidden><h1>우리집 대출 비교</h1><section id="payments"><h2>월 납입액 비교</h2><p>첫 달 합계에는 해당 월의 목돈 상환이 포함됩니다. 회사 거치 종료 다음 달은 정기 납입액을 비교합니다.</p><div id="cards"></div></section><section class="tools"><button id="add" class="primary">＋ 시나리오</button><button id="save">비교 세트 저장</button><button id="share">전체 설정 공유</button><button id="pdf">PDF / 인쇄</button><button id="backup">백업</button><button id="restore">불러오기</button><input type="file" id="file" accept=".json" hidden></section><section id="saved"></section><section><h2>시나리오 비교표</h2><div class="scroll" id="comparison"></div><p><small>원 단위 반올림. 고정 종료 후 금리는 입력한 가정값으로 유지. 수수료·세금 제외. 목돈은 정기 월 부담에서 제외.</small></p></section><div id="editors"></div><section id="printconditions"><h2>입력 조건</h2><div class="scroll" id="conditions"></div></section><p><small id="status"></small></p></main><script type="module">
+
+#bulk-car h2{margin:0 0 8px}
+#bulk-car p{margin:8px 0}
+#bulk-car .bulk-toggle{display:flex;align-items:center;gap:8px;width:fit-content;color:#17263a;font-size:15px;font-weight:700}
+#bulk-car .bulk-toggle input{width:18px;height:18px;margin:0;accent-color:#234b75}
+#bulk-car .grid{margin-top:12px}
+</style><section id="login" style="max-width:380px;margin:12vh auto;padding:24px"><h1>우리집 자산관리</h1><p>가족 전용 로그인</p><form id="loginform"><label>이메일<input id="email" type="email" autocomplete="username" required></label><label>비밀번호<input id="password" type="password" autocomplete="current-password" required></label><p><button class="primary" type="submit">로그인</button></p><small id="loginstatus" role="status"></small></form></section><main hidden><h1>우리집 대출 비교</h1><section id="payments"><h2>월 납입액 비교</h2><p>첫 달 합계에는 해당 월의 목돈 상환이 포함됩니다. 회사 거치 종료 다음 달은 정기 납입액을 비교합니다.</p><div id="cards"></div></section>
+<section id="bulk-car" class="noprint" aria-labelledby="bulk-car-title">
+  <h2 id="bulk-car-title">자동차 대출 일괄 적용</h2>
+  <label class="bulk-toggle"><input type="checkbox" id="bulk-car-enabled" aria-describedby="bulk-car-help bulk-car-status">모든 시나리오에 자동차 대출 포함</label>
+  <p id="bulk-car-help"><small>체크하면 아래 조건을 모든 시나리오에 적용하고, 체크를 해제하면 모두 제외합니다.</small></p>
+  <div class="grid" id="bulk-car-fields"></div>
+  <p><small id="bulk-car-status" role="status"></small></p>
+</section><section class="tools"><button id="add" class="primary">＋ 시나리오</button><button id="save">비교 세트 저장</button><button id="share">전체 설정 공유</button><button id="pdf">PDF / 인쇄</button><button id="backup">백업</button><button id="restore">불러오기</button><input type="file" id="file" accept=".json" hidden></section><section id="saved"></section><section><h2>시나리오 비교표</h2><div class="scroll" id="comparison"></div><p><small>원 단위 반올림. 고정 종료 후 금리는 입력한 가정값으로 유지. 수수료·세금 제외. 목돈은 정기 월 부담에서 제외.</small></p></section><div id="editors"></div><section id="printconditions"><h2>입력 조건</h2><div class="scroll" id="conditions"></div></section><p><small id="status"></small></p></main><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const auth=createClient('https://stxbcbcxgqbgiwqkaeni.supabase.co','sb_publishable_oS1ZaUaHspJTSCL3qCDa6g_NdoWs-e-',{auth:{persistSession:true,autoRefreshToken:true}});
 const login=document.getElementById('login'), main=document.querySelector('main'), msg=document.getElementById('loginstatus');
@@ -99,10 +112,75 @@ function renderPayments(results) {
 
 function results(){const rs=list.map(s=>valid(s)?simulate(s):null), vals=f=>rs.map((r,i)=>r?f(r,list[i]):'입력 확인'), min=a=>Math.min(...a.filter(v=>typeof v==='number'));const burden=vals(r=>r.phases.afterGrace?.regular??'해당 없음');renderPayments(rs);const interest=vals(r=>r.totalInterest);$('comparison').innerHTML=table([['첫 달 납입 합계',vals(r=>phaseAmount(r.phases.initial,true))],['거치 종료 후 월 납입',burden,min(burden)],['목돈 상환액',vals(r=>r.lumpPaid)],['목돈 상환 직후 잔액',vals((r,s)=>r.lumpPaid?balanceAt(r,s.company.lumpMonth):'—')],['목돈 상환월 정기 납입',vals(r=>r.phases.lump?.regular??'—')],['최대 정기 월 납입',vals(r=>r.maxRegular.amount)],['5년 후 잔액',vals(r=>balanceAt(r,60))],['10년 후 잔액',vals(r=>balanceAt(r,120))],['5년 누적 이자',vals(r=>cumInterestAt(r,60))],['10년 누적 이자',vals(r=>cumInterestAt(r,120))],['총 이자',interest,min(interest)]]);$('conditions').innerHTML=table(fields.map(([p,l])=>[l,list.map(s=>p.startsWith('car.')&&!s.car.enabled?'미포함':p.endsWith('amount')||p.endsWith('Amount')||p.endsWith('balance')?won(get(s,p)):fmt(get(s,p)))]).concat([['목돈 방식',list.map(s=>s.company.lumpMode==='exclude'?'목돈 제외 분할':'전체 분할 후 조기상환')]]));$('status').textContent='계산일: '+new Date().toLocaleDateString('ko-KR')+' · '+(rs.every(Boolean)?'참고용 계산':'입력 범위 및 목돈 조건을 확인하세요.');if(validList(list))store(key,list)}
 function renderSaved(){$('saved').innerHTML='<h2>저장된 비교 세트</h2>'+ (sets.length?sets.map((s,i)=>'<div class="tools"><span>'+esc(s.name)+'</span><button data-load="'+i+'">열기</button><button data-remove="'+i+'">삭제</button></div>').join(''):'<small>현재 조건을 이름 붙여 저장할 수 있어요.</small>')}
-function render(){renderEditors();renderSaved();results()}
-$('editors').addEventListener('change',e=>{const t=e.target;if(!t.dataset.p)return;const s=list[+t.dataset.i],p=t.dataset.p.split('.');let v=t.type==='checkbox'?t.checked:t.dataset.max!==undefined?Number(t.value.replace(/,/g,'')):t.value;if(t.dataset.max!==undefined&&(!Number.isFinite(v)||v<0||v>+t.dataset.max)){alert('입력 범위를 확인하세요.');t.value=fmt(get(s,t.dataset.p));return}if(p.length===1)s[p[0]]=v;else{if(t.dataset.p==='bank.rate'&&s.bank.postRate===s.bank.rate)s.bank.postRate=v;s[p[0]][p[1]]=v}if(t.dataset.max!==undefined)t.value=fmt(v);if(t.dataset.p==='bank.rate'){const a=$('editors').querySelector('[data-i="'+t.dataset.i+'"][data-p="bank.postRate"]');if(a)a.value=fmt(s.bank.postRate)}if(t.dataset.p==='name')t.closest('details').querySelector('summary').textContent=v+' · 조건 편집';results()});
+
+const bulkCarFields = fields.filter(([path]) => path.startsWith('car.')).map(([path, label, max]) => ({
+  key: path.slice(4), label, max,
+}));
+const bulkCarToggle = $('bulk-car-enabled');
+$('bulk-car-fields').innerHTML = bulkCarFields.map(({key, label}) =>
+  `<label>${label}<input id="bulk-car-${key}" inputmode="${key === 'rate' ? 'decimal' : 'numeric'}"></label>`).join('');
+
+function commonCar() {
+  const first = list[0].car;
+  return list.every(({car}) => Boolean(car.enabled) === Boolean(first.enabled) &&
+    bulkCarFields.every(({key}) => car[key] === first[key])) ? first : null;
+}
+
+function renderBulkCar() {
+  const common = commonCar();
+  const enabledCount = list.filter(({car}) => car.enabled).length;
+  const source = common ?? list.find(({car}) => car.enabled)?.car ?? list[0].car;
+  bulkCarToggle.checked = Boolean(common?.enabled);
+  bulkCarToggle.indeterminate = enabledCount > 0 && !bulkCarToggle.checked;
+  for (const {key} of bulkCarFields) $('bulk-car-' + key).value = fmt(source[key]);
+  $('bulk-car-status').textContent = bulkCarToggle.indeterminate
+    ? '시나리오별 설정이 다릅니다. 체크하면 입력한 조건으로 통일됩니다.'
+    : bulkCarToggle.checked ? `전체 ${list.length}개 시나리오에 적용 중` : '모든 시나리오에서 제외 중';
+}
+
+function applyBulkCar() {
+  const car = {enabled: true};
+  for (const {key, max} of bulkCarFields) {
+    const field = $('bulk-car-' + key);
+    const raw = field.value.replace(/,/g, '').trim();
+    const value = Number(raw);
+    if (!raw || !Number.isFinite(value) || value < 0 || value > max ||
+        (key === 'months' && (value < 1 || !Number.isInteger(value)))) {
+      $('bulk-car-status').textContent = '자동차 잔액, 금리, 잔여기간의 입력 범위를 확인하세요.';
+      field.focus();
+      return false;
+    }
+    car[key] = value;
+  }
+  for (const scenario of list) scenario.car = {...car};
+  renderEditors();
+  renderBulkCar();
+  results();
+  return true;
+}
+
+bulkCarToggle.addEventListener('change', () => {
+  if (bulkCarToggle.checked) {
+    if (!applyBulkCar()) {
+      bulkCarToggle.checked = Boolean(commonCar()?.enabled);
+      bulkCarToggle.indeterminate = !bulkCarToggle.checked && list.some(({car}) => car.enabled);
+    }
+    return;
+  }
+  for (const {car} of list) car.enabled = false;
+  renderEditors();
+  renderBulkCar();
+  results();
+});
+$('bulk-car-fields').addEventListener('change', () => {
+  if (bulkCarToggle.checked) applyBulkCar();
+});
+
+function render(){renderEditors();renderBulkCar();renderSaved();results()}
+
+$('editors').addEventListener('change',e=>{const t=e.target;if(!t.dataset.p)return;const s=list[+t.dataset.i],p=t.dataset.p.split('.');let v=t.type==='checkbox'?t.checked:t.dataset.max!==undefined?Number(t.value.replace(/,/g,'')):t.value;if(t.dataset.max!==undefined&&(!Number.isFinite(v)||v<0||v>+t.dataset.max)){alert('입력 범위를 확인하세요.');t.value=fmt(get(s,t.dataset.p));return}if(p.length===1)s[p[0]]=v;else{if(t.dataset.p==='bank.rate'&&s.bank.postRate===s.bank.rate)s.bank.postRate=v;s[p[0]][p[1]]=v}if(t.dataset.max!==undefined)t.value=fmt(v);if(t.dataset.p==='bank.rate'){const a=$('editors').querySelector('[data-i="'+t.dataset.i+'"][data-p="bank.postRate"]');if(a)a.value=fmt(s.bank.postRate)}if(t.dataset.p==='name')t.closest('details').querySelector('summary').textContent=v+' · 조건 편집';if(t.dataset.p.startsWith('car.'))renderBulkCar();results()});
 $('editors').addEventListener('click',e=>{const t=e.target;if(!t.dataset.action)return;const i=+t.dataset.i;if(t.dataset.action==='copy'&&list.length<6){const s=clone(list[i]);s.name+=' 복제';list.push(s)}else if(t.dataset.action==='delete'&&list.length>1)list.splice(i,1);render()});
-$('add').onclick=()=>{if(list.length>=6)return alert('최대 6개');list.push(example(list.length));render()};
+$('add').onclick=()=>{if(list.length>=6)return alert('최대 6개');const scenario=example(list.length), car=commonCar();if(car)scenario.car={...car};list.push(scenario);render()};
 $('save').onclick=()=>{if(!validList(list))return alert('입력 확인');const name=prompt('비교 세트 이름');if(!name)return;sets.push({name:name.slice(0,60),list:clone(list)});store(setsKey,sets);renderSaved()};
 $('saved').onclick=e=>{const t=e.target;if(t.dataset.load!==undefined&&confirm('현재 조건을 교체할까요?')){const x=sets[+t.dataset.load].list;if(validList(x)){list=clone(x);render()}}if(t.dataset.remove!==undefined&&confirm('저장 세트를 삭제할까요?')){sets.splice(+t.dataset.remove,1);store(setsKey,sets);renderSaved()}};
 $('share').onclick=async()=>{if(!validList(list))return alert('입력 확인');if(!confirm('링크에 대출 조건이 포함됩니다. 신뢰하는 사람에게만 보내세요.'))return;const url=location.origin+location.pathname+'#s='+encodeURIComponent(JSON.stringify(list));try{if(navigator.share)await navigator.share({title:'대출 비교',url});else{await navigator.clipboard.writeText(url);alert('링크 복사 완료')}}catch{prompt('공유 링크 복사',url)}};
