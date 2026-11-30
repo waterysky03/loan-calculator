@@ -1,6 +1,40 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>우리집 대출 비교</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#17263a;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:20px}h1{font-size:25px}h2{font-size:19px}section,details{background:white;border:1px solid #dce3ec;border-radius:12px;padding:16px;margin:12px 0}button,input,select{font:inherit;border:1px solid #c8d2df;border-radius:7px;padding:9px;background:white;color:inherit}button{cursor:pointer}button.primary{background:#234b75;color:white}input{width:100%;min-width:0}label{display:block;font-size:13px;color:#53647a}label input,label select{display:block;margin-top:5px;width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.tools{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:12px 10px;border-bottom:1px solid #e4e9ef;text-align:right;white-space:nowrap}th:first-child,td:first-child{position:sticky;left:0;background:#fff;text-align:left}th{background:#eef3f8}small{color:#53647a}.best{color:#08754a;font-weight:700}summary{cursor:pointer;font-weight:700}.err{color:#a22}.bar{height:7px;background:#e4eaf1;border-radius:4px;margin-top:5px}.bar i{display:block;background:#537da6;height:100%;border-radius:4px}@media print{body{background:white}main{max-width:none;padding:0}.tools,#editors,#saved,.noprint{display:none!important}section{border:0;padding:0}.scroll{overflow:visible}table{font-size:9px}th,td{padding:5px;white-space:normal}th:first-child,td:first-child{position:static}@page{size:A4 landscape;margin:10mm}}
-</style><section id="login" style="max-width:380px;margin:12vh auto;padding:24px"><h1>우리집 자산관리</h1><p>가족 전용 로그인</p><form id="loginform"><label>이메일<input id="email" type="email" autocomplete="username" required></label><label>비밀번호<input id="password" type="password" autocomplete="current-password" required></label><p><button class="primary" type="submit">로그인</button></p><small id="loginstatus" role="status"></small></form></section><main hidden><h1>우리집 대출 비교</h1><p>월 상환 부담과 장기 이자를 한눈에 비교하세요.</p><section class="tools"><button id="add" class="primary">＋ 시나리오</button><button id="save">비교 세트 저장</button><button id="share">전체 설정 공유</button><button id="pdf">PDF / 인쇄</button><button id="backup">백업</button><button id="restore">불러오기</button><input type="file" id="file" accept=".json" hidden></section><section id="saved"></section><section><h2>월 상환 부담</h2><div id="cards"></div></section><section><h2>시나리오 비교표</h2><div class="scroll" id="comparison"></div><p><small>원 단위 반올림. 고정 종료 후 금리는 입력한 가정값으로 유지. 수수료·세금 제외. 목돈은 정기 월 부담에서 제외.</small></p></section><div id="editors"></div><section id="printconditions"><h2>입력 조건</h2><div class="scroll" id="conditions"></div></section><p><small id="status"></small></p></main><script type="module">
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#17263a;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:20px}h1{font-size:25px}h2{font-size:19px}section,details{background:white;border:1px solid #dce3ec;border-radius:12px;padding:16px;margin:12px 0}button,input,select{font:inherit;border:1px solid #c8d2df;border-radius:7px;padding:9px;background:white;color:inherit}button{cursor:pointer}button.primary{background:#234b75;color:white}input{width:100%;min-width:0}label{display:block;font-size:13px;color:#53647a}label input,label select{display:block;margin-top:5px;width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.tools{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:12px 10px;border-bottom:1px solid #e4e9ef;text-align:right;white-space:nowrap}th:first-child,td:first-child{position:sticky;left:0;background:#fff;text-align:left}th{background:#eef3f8}small{color:#53647a}.best{color:#08754a;font-weight:700}summary{cursor:pointer;font-weight:700}.err{color:#a22}@media print{body{background:white}main{max-width:none;padding:0}.tools,#editors,#saved,.noprint{display:none!important}section{border:0;padding:0}.scroll{overflow:visible}table{font-size:9px}th,td{padding:5px;white-space:normal}th:first-child,td:first-child{position:static}@page{size:A4 landscape;margin:10mm}}
+
+[hidden]{display:none!important}
+main{max-width:1240px}
+#login{width:calc(100% - 32px)}
+#payments{padding:clamp(12px,2.5vw,24px);background:#edf3fa}
+#payments h2{margin:0 0 6px;font-size:23px}
+#payments p{color:#465a71}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.scenario{min-width:0;padding:14px;border:1px solid #d4deeb;border-radius:12px;background:white;break-inside:avoid}
+.scenario h3{margin:0 0 12px;font-size:17px;overflow-wrap:anywhere}
+.payment{padding:12px;background:#f3f6fa;border-radius:8px}
+.payment + .payment{margin-top:8px;background:#eaf1fc}
+.payment h4{margin:0;font-size:13px}
+.payment small{display:block;font-size:12px}
+.payment strong{display:block;margin:4px 0;font-size:clamp(17px,2vw,25px);letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.delta{min-height:2.6em;overflow-wrap:anywhere}
+.stack{display:flex;height:7px;margin:7px 0 9px;overflow:hidden;border-radius:4px;background:#dce5f0}
+.bank{--segment:#295da7}.company{--segment:#087e72}.car{--segment:#7b529d}
+.stack span,.payment dt::before{background:var(--segment)}
+.payment dl{margin:0;font-size:12px;font-variant-numeric:tabular-nums}
+.payment dl div{display:flex;justify-content:space-between;gap:4px;margin-top:3px}
+.payment dt::before{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:2px;content:""}
+.payment dd{margin:0;text-align:right}
+.payment .lump{margin-top:5px}
+@media(max-width:600px){
+  main{padding:12px}
+  #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .scenario,.payment{padding:7px}
+  .payment small,.payment dl{font-size:11px}
+  th,td{padding:8px 6px}
+  th:first-child,td:first-child{white-space:normal;min-width:7em}
+}
+@media(max-width:359px){#cards{grid-template-columns:1fr}}
+@media print{#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.stack span,.payment dt::before{print-color-adjust:exact}}
+</style><section id="login" style="max-width:380px;margin:12vh auto;padding:24px"><h1>우리집 자산관리</h1><p>가족 전용 로그인</p><form id="loginform"><label>이메일<input id="email" type="email" autocomplete="username" required></label><label>비밀번호<input id="password" type="password" autocomplete="current-password" required></label><p><button class="primary" type="submit">로그인</button></p><small id="loginstatus" role="status"></small></form></section><main hidden><h1>우리집 대출 비교</h1><section id="payments"><h2>월 납입액 비교</h2><p>첫 달 합계에는 해당 월의 목돈 상환이 포함됩니다. 회사 거치 종료 다음 달은 정기 납입액을 비교합니다.</p><div id="cards"></div></section><section class="tools"><button id="add" class="primary">＋ 시나리오</button><button id="save">비교 세트 저장</button><button id="share">전체 설정 공유</button><button id="pdf">PDF / 인쇄</button><button id="backup">백업</button><button id="restore">불러오기</button><input type="file" id="file" accept=".json" hidden></section><section id="saved"></section><section><h2>시나리오 비교표</h2><div class="scroll" id="comparison"></div><p><small>원 단위 반올림. 고정 종료 후 금리는 입력한 가정값으로 유지. 수수료·세금 제외. 목돈은 정기 월 부담에서 제외.</small></p></section><div id="editors"></div><section id="printconditions"><h2>입력 조건</h2><div class="scroll" id="conditions"></div></section><p><small id="status"></small></p></main><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const auth=createClient('https://stxbcbcxgqbgiwqkaeni.supabase.co','sb_publishable_oS1ZaUaHspJTSCL3qCDa6g_NdoWs-e-',{auth:{persistSession:true,autoRefreshToken:true}});
 const login=document.getElementById('login'), main=document.querySelector('main'), msg=document.getElementById('loginstatus');
@@ -9,7 +43,7 @@ const {data:{user}}=await auth.auth.getUser();
 if(user){login.hidden=true;main.hidden=false;const b=document.createElement('button');b.textContent='로그아웃';b.onclick=async()=>{await auth.auth.signOut();location.reload()};main.prepend(b)}else{main.remove();throw new Error('Login required')}
 
 import {simulate,balanceAt,cumInterestAt} from './engine.js';
-const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('ko-KR'), won=n=>fmt(n)+'원', esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), clone=x=>JSON.parse(JSON.stringify(x));
+const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:20}), won=n=>fmt(n)+'원', esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), clone=x=>JSON.parse(JSON.stringify(x));
 const key='loan-pages-v1', setsKey=key+'-sets';const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{$('status').textContent='브라우저 저장 실패'}};
 function example(i){return {name:String.fromCharCode(65+i)+'안',bank:{amount:500000000,rate:i%2?4.9:4.8,fixedYears:i%2?10:5,termYears:40,postRate:i%2?4.9:4.8},company:{amount:100000000,graceMonths:12,installmentMonths:i>1?120:240,lumpAmount:30000000,lumpMonth:48,lumpMode:'exclude'},car:{enabled:false,balance:20000000,rate:3.5,months:36}}}
 function valid(s){return s&&typeof s.name==='string'&&s.bank&&s.company&&s.car&&[s.bank.amount,s.bank.rate,s.bank.fixedYears,s.bank.termYears,s.bank.postRate,s.company.amount,s.company.graceMonths,s.company.installmentMonths,s.company.lumpAmount,s.company.lumpMonth,s.car.balance,s.car.rate,s.car.months].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0)&&s.bank.amount<=1e12&&s.company.amount<=1e12&&s.car.balance<=1e12&&s.bank.rate<=30&&s.bank.postRate<=30&&s.car.rate<=30&&s.bank.termYears>=1&&s.bank.termYears<=50&&s.bank.fixedYears>=1&&s.bank.fixedYears<=s.bank.termYears&&s.company.graceMonths<=600&&s.company.installmentMonths>=1&&s.company.installmentMonths<=600&&s.company.lumpAmount<=s.company.amount&&(!s.company.lumpAmount||s.company.lumpMonth>=1&&s.company.lumpMonth<=600)&&s.car.months>=1&&s.car.months<=360&&[s.bank.fixedYears,s.bank.termYears,s.company.graceMonths,s.company.installmentMonths,s.company.lumpMonth,s.car.months].every(Number.isInteger)&&['exclude','reduce'].includes(s.company.lumpMode)&&!(s.company.lumpMode==='reduce'&&s.company.lumpAmount&&s.company.lumpMonth>s.company.graceMonths+s.company.installmentMonths)}
@@ -20,7 +54,50 @@ const fields=[['bank.amount','은행 대출금 (원)',1e12],['bank.rate','은행
 const get=(s,p)=>p.split('.').reduce((a,k)=>a[k],s);
 function renderEditors(){ $('editors').innerHTML=list.map((s,i)=>'<details '+(i===0?'open':'')+'><summary>'+esc(s.name)+' · 조건 편집</summary><div class="tools"><button data-action="copy" data-i="'+i+'">복제</button><button data-action="delete" data-i="'+i+'">삭제</button></div><label>시나리오 이름<input data-i="'+i+'" data-p="name" maxlength="30" value="'+esc(s.name)+'"></label><div class="grid">'+fields.map(([p,l,max])=>'<label>'+l+'<input inputmode="'+(p.toLowerCase().includes('rate')?'decimal':'numeric')+'" data-i="'+i+'" data-p="'+p+'" data-max="'+max+'" value="'+fmt(get(s,p))+'"></label>').join('')+'</div><label>목돈 상환 방식<select data-i="'+i+'" data-p="company.lumpMode"><option value="exclude" '+(s.company.lumpMode==='exclude'?'selected':'')+'>목돈 제외 후 분할</option><option value="reduce" '+(s.company.lumpMode==='reduce'?'selected':'')+'>전체 분할 후 조기상환</option></select></label><label><input style="width:auto;display:inline" type="checkbox" data-i="'+i+'" data-p="car.enabled" '+(s.car.enabled?'checked':'')+'> 자동차 대출 포함</label></details>').join('')}
 function table(rows){return '<table><thead><tr><th>비교 항목</th>'+list.map(s=>'<th>'+esc(s.name)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([label,vals,best])=>'<tr><td>'+label+'</td>'+vals.map(v=>'<td class="'+(best!==undefined&&v===best?'best':'')+'">'+(typeof v==='number'?won(v):esc(v??'—'))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
-function results(){const rs=list.map(s=>valid(s)?simulate(s):null), vals=f=>rs.map((r,i)=>r?f(r,list[i]):'입력 확인'), min=a=>Math.min(...a.filter(v=>typeof v==='number'));const burden=vals(r=>r.phases.afterGrace?.regular??r.phases.initial?.regular??0), base=burden[0], max=Math.max(1,...burden.filter(v=>typeof v==='number'));$('cards').innerHTML=burden.map((v,i)=>'<p><b>'+esc(list[i].name)+'</b> · '+(typeof v==='number'?won(v):v)+(typeof v==='number'&&typeof base==='number'?' <small>('+ (v-base>=0?'+':'')+fmt(v-base)+'원 / 첫 안 대비)</small>':'')+'<span class="bar" style="display:block"><i style="width:'+(typeof v==='number'?v/max*100:0)+'%"></i></span></p>').join('');const interest=vals(r=>r.totalInterest);$('comparison').innerHTML=table([['첫 달 월 납입',vals(r=>r.phases.initial?.regular??0)],['거치 종료 후 월 납입',burden,min(burden)],['목돈 상환액',vals(r=>r.lumpPaid)],['목돈 상환 직후 잔액',vals((r,s)=>r.lumpPaid?balanceAt(r,s.company.lumpMonth):'—')],['목돈 상환월 정기 납입',vals(r=>r.phases.lump?.regular??'—')],['최대 정기 월 납입',vals(r=>r.maxRegular.amount)],['5년 후 잔액',vals(r=>balanceAt(r,60))],['10년 후 잔액',vals(r=>balanceAt(r,120))],['5년 누적 이자',vals(r=>cumInterestAt(r,60))],['10년 누적 이자',vals(r=>cumInterestAt(r,120))],['총 이자',interest,min(interest)]]);$('conditions').innerHTML=table(fields.map(([p,l])=>[l,list.map(s=>p.startsWith('car.')&&!s.car.enabled?'미포함':p.endsWith('amount')||p.endsWith('Amount')||p.endsWith('balance')?won(get(s,p)):fmt(get(s,p)))]).concat([['목돈 방식',list.map(s=>s.company.lumpMode==='exclude'?'목돈 제외 분할':'전체 분할 후 조기상환')]]));$('status').textContent='계산일: '+new Date().toLocaleDateString('ko-KR')+' · '+(rs.every(Boolean)?'참고용 계산':'입력 범위 및 목돈 조건을 확인하세요.');if(validList(list))store(key,list)}
+
+const paymentParts = [['bank', '은행'], ['company', '회사'], ['car', '자동차']];
+const phaseAmount = (phase, includeLump) => phase.regular + (includeLump ? phase.lump : 0);
+
+function paymentCard(label, phase, baseline, scale, isBaseline, includeLump) {
+  if (!phase) return `<div class="payment"><h4>${label}</h4><p>회사 대출 없음</p></div>`;
+  const amount = phaseAmount(phase, includeLump);
+  const difference = baseline ? amount - phaseAmount(baseline, includeLump) : null;
+  const comparison = isBaseline ? '비교 기준' : difference === null ? '기준 안 비교 불가'
+    : difference === 0 ? '기준 안과 같음'
+    : `기준 안 대비 ${difference > 0 ? '+' : '−'}${won(Math.abs(difference))}`;
+
+  const parts = paymentParts.map(([key, name]) => ({
+    key, name, value: phase[key] + (key === 'company' && includeLump ? phase.lump : 0),
+  }));
+  return `<div class="payment">
+    <h4>${label}</h4>
+    <small>${phase.month}개월차</small>
+    <strong>${won(amount)}</strong>
+    <small class="delta">${comparison}</small>
+    <div class="stack" aria-hidden="true">${parts.map(({key, value}) =>
+      `<span class="${key}" style="width:${value / scale * 100}%"></span>`).join('')}</div>
+    <dl>${parts.map(({key, name, value}) =>
+      `<div><dt class="${key}">${name}</dt><dd>${won(value)}</dd></div>`).join('')}</dl>
+    ${phase.lump ? `<small class="lump">목돈 ${won(phase.lump)} ${includeLump ? '포함' : '별도'}</small>` : ''}
+  </div>`;
+}
+
+function renderPayments(results) {
+  const scale = Math.max(1, ...results.flatMap(result => result ? [
+    phaseAmount(result.phases.initial, true),
+    result.phases.afterGrace?.regular ?? 0,
+  ] : []));
+  const baseline = results[0]?.phases;
+  $('cards').innerHTML = results.map((result, i) => `<article class="scenario">
+    <h3>${esc(list[i].name || `${i + 1}안`)}</h3>
+    ${result ? [
+      paymentCard('첫 달 납입', result.phases.initial, baseline?.initial, scale, i === 0, true),
+      paymentCard('회사 거치 종료 후', result.phases.afterGrace, baseline?.afterGrace, scale, i === 0, false),
+    ].join('') : '<p class="err">입력 조건을 확인하세요.</p>'}
+  </article>`).join('');
+}
+
+function results(){const rs=list.map(s=>valid(s)?simulate(s):null), vals=f=>rs.map((r,i)=>r?f(r,list[i]):'입력 확인'), min=a=>Math.min(...a.filter(v=>typeof v==='number'));const burden=vals(r=>r.phases.afterGrace?.regular??'해당 없음');renderPayments(rs);const interest=vals(r=>r.totalInterest);$('comparison').innerHTML=table([['첫 달 납입 합계',vals(r=>phaseAmount(r.phases.initial,true))],['거치 종료 후 월 납입',burden,min(burden)],['목돈 상환액',vals(r=>r.lumpPaid)],['목돈 상환 직후 잔액',vals((r,s)=>r.lumpPaid?balanceAt(r,s.company.lumpMonth):'—')],['목돈 상환월 정기 납입',vals(r=>r.phases.lump?.regular??'—')],['최대 정기 월 납입',vals(r=>r.maxRegular.amount)],['5년 후 잔액',vals(r=>balanceAt(r,60))],['10년 후 잔액',vals(r=>balanceAt(r,120))],['5년 누적 이자',vals(r=>cumInterestAt(r,60))],['10년 누적 이자',vals(r=>cumInterestAt(r,120))],['총 이자',interest,min(interest)]]);$('conditions').innerHTML=table(fields.map(([p,l])=>[l,list.map(s=>p.startsWith('car.')&&!s.car.enabled?'미포함':p.endsWith('amount')||p.endsWith('Amount')||p.endsWith('balance')?won(get(s,p)):fmt(get(s,p)))]).concat([['목돈 방식',list.map(s=>s.company.lumpMode==='exclude'?'목돈 제외 분할':'전체 분할 후 조기상환')]]));$('status').textContent='계산일: '+new Date().toLocaleDateString('ko-KR')+' · '+(rs.every(Boolean)?'참고용 계산':'입력 범위 및 목돈 조건을 확인하세요.');if(validList(list))store(key,list)}
 function renderSaved(){$('saved').innerHTML='<h2>저장된 비교 세트</h2>'+ (sets.length?sets.map((s,i)=>'<div class="tools"><span>'+esc(s.name)+'</span><button data-load="'+i+'">열기</button><button data-remove="'+i+'">삭제</button></div>').join(''):'<small>현재 조건을 이름 붙여 저장할 수 있어요.</small>')}
 function render(){renderEditors();renderSaved();results()}
 $('editors').addEventListener('change',e=>{const t=e.target;if(!t.dataset.p)return;const s=list[+t.dataset.i],p=t.dataset.p.split('.');let v=t.type==='checkbox'?t.checked:t.dataset.max!==undefined?Number(t.value.replace(/,/g,'')):t.value;if(t.dataset.max!==undefined&&(!Number.isFinite(v)||v<0||v>+t.dataset.max)){alert('입력 범위를 확인하세요.');t.value=fmt(get(s,t.dataset.p));return}if(p.length===1)s[p[0]]=v;else{if(t.dataset.p==='bank.rate'&&s.bank.postRate===s.bank.rate)s.bank.postRate=v;s[p[0]][p[1]]=v}if(t.dataset.max!==undefined)t.value=fmt(v);if(t.dataset.p==='bank.rate'){const a=$('editors').querySelector('[data-i="'+t.dataset.i+'"][data-p="bank.postRate"]');if(a)a.value=fmt(s.bank.postRate)}if(t.dataset.p==='name')t.closest('details').querySelector('summary').textContent=v+' · 조건 편집';results()});

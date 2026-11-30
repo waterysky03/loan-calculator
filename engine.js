@@ -4,7 +4,7 @@ export function monthlyPayment(balance, annualRatePct, months) {
   if (balance <= 0 || months <= 0) return 0;
   const r = annualRatePct / 1200;
   if (r === 0) return Math.round(balance / months);
-  return Math.round((balance * r) / (1 - Math.pow(1 + r, -months)));
+  return Math.round((balance * r) / (-Math.expm1(-months * Math.log1p(r))));
 }
 
 
@@ -15,15 +15,15 @@ export function monthlyPayment(balance, annualRatePct, months) {
 
 
 
-function toPhase(row) {
-  if (!row) return null;
+function toPhase(row, month = row?.month) {
+  if (month === undefined) return null;
   return {
-    month: row.month,
-    regular: row.regular,
-    bank: row.bankPayment,
-    company: row.companyPayment,
-    car: row.carPayment,
-    lump: row.companyLump,
+    month,
+    regular: row?.regular ?? 0,
+    bank: row?.bankPayment ?? 0,
+    company: row?.companyPayment ?? 0,
+    car: row?.carPayment ?? 0,
+    lump: row?.companyLump ?? 0,
   };
 }
 
@@ -163,8 +163,8 @@ export function simulate(s) {
     companyInstallment,
     lumpPaid,
     phases: {
-      initial: toPhase(rows[0]),
-      afterGrace: companyInstallment > 0 ? toPhase(rows[G]) : null,
+      initial: toPhase(rows[0], 1),
+      afterGrace: C > 0 ? toPhase(rows[G], G + 1) : null,
       lump: lumpPaid > 0 ? toPhase(rows[M - 1]) : null,
       afterFixed: bankN > 0 && fixedN < bankN ? toPhase(rows[fixedN]) : null,
     },
