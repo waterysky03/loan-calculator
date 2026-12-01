@@ -1,4 +1,4 @@
-import {emptyPlan} from './asset-model.js';
+import {emptyPlan, normalizePlan, todaySeoul} from './asset-model.js';
 
 export function demoPlan() {
   const plan = emptyPlan();
@@ -22,5 +22,40 @@ export function demoPlan() {
     {name: '기본안', cash: [{label: '예금·적금', source: '보유 현금', amount: 135000000, date: ''}], loan: null},
     {name: '일부 처분안', cash: [{label: '예금·적금', source: '보유 현금', amount: 135000000, date: ''}, {label: '금융자산 일부 처분', source: '자산 처분', amount: 35000000, date: '2027-01-10'}], loan: null}
   ];
-  return plan;
+  delete plan.version;
+  const sample = normalizePlan(plan);
+  const on = offset => {
+    const date = new Date(todaySeoul() + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0,10);
+  };
+  sample.payments.forEach((row,i) => {
+    row.date = on([-21,41,-20,11,41][i]);
+    if (row.paid) row.actualDate = row.date;
+  });
+  sample.property.settlementDate = on(41);
+  sample.property.refund = 400000;
+  sample.property.refundDate = on(45);
+  sample.reserve = 18000000;
+  sample.categoryBudgets = {'인테리어':26000000,'가전':4800000,'가구':2500000,'이사':2100000};
+  sample.expenses[1].date = on(41);
+  const renovation = sample.expenses[2];
+  Object.assign(renovation,{vendor:'예시 디자인',contract:28000000,status:'계약 완료',paid:0,date:'',
+    installments:[
+      {id:'demo-installment-1',label:'계약금',amount:3000000,paid:3000000,date:on(-10),actualDate:on(-10)},
+      {id:'demo-installment-2',label:'중도금',amount:10000000,paid:0,date:on(24),actualDate:''},
+      {id:'demo-installment-3',label:'잔금',amount:15000000,paid:0,date:on(50),actualDate:''}
+    ]});
+  sample.expenses[5].date = on(52);
+  sample.assets[0].type = '예금';
+  sample.assets[1].type = '국내주식';
+  sample.assets[1].date = on(44);
+  sample.assets[1].note = '잔금일 이후 현금화 예시';
+  delete sample.scenarios[1].uses[sample.assets[1].id].legacyDate;
+  for (const scenario of sample.scenarios) {
+    scenario.loan = {name:'검토용 대출안',bank:{amount:260000000,rate:4.3,postRate:4.3,fixedYears:5,termYears:30},
+      company:{amount:40000000,graceMonths:12,installmentMonths:120,lumpAmount:0,lumpMonth:0,lumpMode:'exclude'},car:{enabled:false}};
+    scenario.loanDate = on(41);
+  }
+  return sample;
 }

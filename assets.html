@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>우리집 자산관리</title>
 <link rel="stylesheet" href="./asset.css">
 </head>
@@ -19,12 +19,17 @@
     <p id="asset-login-status" role="status"></p>
   </section>
   <div id="asset-app" hidden>
-    <header class="asset-top"><strong>우리집 자산관리</strong><div class="asset-flex" id="asset-account"></div></header>
+    <header class="asset-top"><strong>우리집 자산관리</strong>
+      <div class="asset-account"><small id="asset-status" role="status"></small><div id="asset-account"></div></div>
+    </header>
     <nav class="asset-tabs" aria-label="자산관리 메뉴" id="asset-tabs"></nav>
     <div class="asset-savebar" id="asset-savebar">
-      <button id="asset-save" class="primary" disabled>공유 저장</button>
-      <button id="asset-reload">다시 불러오기</button>
-      <span id="asset-status" role="status"></span>
+      <button id="asset-retry" hidden>다시 시도</button>
+      <div id="asset-resolve" hidden>
+        <span id="asset-conflicts"></span>
+        <button id="asset-keep-local">내 입력 사용</button>
+        <button id="asset-keep-remote">공유 저장값 사용</button>
+      </div>
     </div>
     <div id="asset-page"></div>
   </div>
