@@ -1,6 +1,6 @@
 from pathlib import Path
 import json, os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 base=os.getenv('ASSET_TEST_BASE','http://127.0.0.1:3179')
 engine=os.getenv('ASSET_TEST_BROWSER','chromium')
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         assert json.loads(payload)['mode']=='review'
         loan.fill('111000000')
         page.locator('input[type=file]').set_input_files({'name':'review-backup.json','mimeType':'application/json','buffer':payload})
-        assert loan.input_value()=='310,000,000'
+        expect(loan).to_have_value('310,000,000')
         nav('지급 일정')
         row=page.locator('details[data-open^=flow-]').filter(has_text='중도금 · 신규 주택')
         row.locator('summary').click()
