@@ -85,12 +85,12 @@ with sync_playwright() as p:
     a.get_by_label('매도 계약금액').fill('456789123')
     a.get_by_text('저장 실패 · 변경사항 보관 중').wait_for()
     assert a.get_by_label('매도 계약금액').input_value()=='456,789,123'
-    assert a.evaluate("JSON.parse(sessionStorage.getItem('asset-unsaved-v2-member1')).plan.property.sale")==456789123
+    assert a.evaluate("JSON.parse(sessionStorage.getItem('asset-live-unsaved-v2-member1')).plan.property.sale")==456789123
     network=True
     a.get_by_role('button',name='다시 시도').click()
     a.get_by_text('저장 완료',exact=True).wait_for()
     assert fixture['plan']['property']['sale']==456789123
-    assert a.evaluate("sessionStorage.getItem('asset-unsaved-v2-member1')") is None
+    assert a.evaluate("sessionStorage.getItem('asset-live-unsaved-v2-member1')") is None
     a.goto(base+'/index.html')
     a.get_by_role('heading',name='월 납입액 비교').wait_for()
     a.get_by_role('heading',name='시나리오 비교표').wait_for()
@@ -109,10 +109,10 @@ with sync_playwright() as p:
     a.get_by_role('heading',name='종합 자금계획').wait_for()
     a.locator('input[type=file]').set_input_files({'name':'fixture-backup.json','mimeType':'application/json','buffer':prior})
     a.get_by_text('공유 자산계획 복원 완료').wait_for()
-    a.evaluate('(record) => sessionStorage.setItem("asset-unsaved-v2-member1",JSON.stringify({base:record,plan:record.plan}))',fixture)
+    a.evaluate('(record) => sessionStorage.setItem("asset-live-unsaved-v2-member1",JSON.stringify({base:record,plan:record.plan}))',fixture)
     denied=True
     a.reload()
     a.get_by_text('이 계정에는 가족 자산 계획 접근 권한이 없습니다.').wait_for()
-    assert a.evaluate("sessionStorage.getItem('asset-unsaved-v2-member1')") is None
+    assert a.evaluate("sessionStorage.getItem('asset-live-unsaved-v2-member1')") is None
     assert a.get_by_role('heading',name='종합 자금계획').count()==0
 print('Two isolated browser sessions: save/load, merge, conflict, network recovery, restore CAS and revoked-access cache denial passed')

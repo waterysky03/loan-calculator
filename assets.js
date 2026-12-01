@@ -587,7 +587,7 @@ function reconcile(next) {
 }
 
 async function read() {
-  const {data,error,status: httpStatus} = await db.from('household_asset_plan').select('plan, revision').eq('id',1).maybeSingle();
+  const {data,error,status: httpStatus} = await db.from('household_asset_live_plan').select('plan, revision').eq('id',1).maybeSingle();
   if (httpStatus === 401 || httpStatus === 403 || (!data && !error)) {
     const denied = new Error('Plan access denied');
     denied.name = 'PlanAccessDenied';
@@ -598,7 +598,7 @@ async function read() {
 }
 
 async function write(submitted, revision) {
-  const {data,error} = await db.from('household_asset_plan').update({plan:submitted,revision:revision+1})
+  const {data,error} = await db.from('household_asset_live_plan').update({plan:submitted,revision:revision+1})
     .eq('id',1).eq('revision',revision).select('revision').maybeSingle();
   if (error) throw Error('Write failed');
   return data?.revision ?? null;
@@ -746,7 +746,7 @@ async function start() {
   if (params.has('funding')) {
     try { draftLoan = JSON.parse(sessionStorage.getItem('asset-funding-draft')); } catch {}
   }
-  backupKey = 'asset-unsaved-v2-' + user.id;
+  backupKey = 'asset-live-unsaved-v2-' + user.id;
   let backup;
   try { backup = JSON.parse(sessionStorage.getItem(backupKey)); } catch {}
   saver = createAutoSave({read,write,snapshot:() => invalid ? null : plan,reconcile,report});

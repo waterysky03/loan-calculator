@@ -17,8 +17,8 @@ def replace_exact(source, old, new, count):
     return source.replace(old,new)
 
 assets = (root/'assets.js').read_text()
-assets = replace_exact(assets, ".from('household_asset_plan')", ".from('household_asset_test_plan')", 2)
-assets = replace_exact(assets, "'asset-unsaved-v2-'", "'asset-test-unsaved-v2-'", 1)
+assets = replace_exact(assets, ".from('household_asset_live_plan')", ".from('household_asset_test_plan')", 2)
+assets = replace_exact(assets, "'asset-live-unsaved-v2-'", "'asset-test-unsaved-v2-'", 1)
 assets = replace_exact(assets, "demo ? 'review' : 'family'", "demo ? 'review' : 'family-test'", 1)
 assets = replace_exact(assets, 'href="./index.html"', 'href="./calculator.html"', 1)
 (destination/'assets.js').write_text(assets)
