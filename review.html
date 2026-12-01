@@ -7,13 +7,10 @@
 <title>우리집 자산관리</title>
 <style>
 [hidden]{display:none!important}
-:root{color-scheme:light;--ink:#18283a;--muted:#53677a;--line:#dce5ea;--teal:#07574e;--panel:#fff}
-body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
-.asset-shell{max-width:1140px;margin:auto;padding:0 28px 52px}
 .asset-shell *{box-sizing:border-box}
 .asset-shell h1,.asset-shell h2,.asset-shell h3{line-height:1.25;margin:0}
-.asset-shell h1{font-size:clamp(28px,5vw,43px);letter-spacing:-.05em}
-.asset-shell h2{font-size:23px;letter-spacing:-.035em}
+.asset-shell h1{letter-spacing:-.05em}
+.asset-shell h2{letter-spacing:-.035em}
 .asset-shell h3{font-size:16px}
 .asset-shell p{margin:8px 0}
 .asset-shell button,.asset-shell input,.asset-shell select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:#fff;min-height:44px;padding:8px 12px}
@@ -23,25 +20,12 @@ body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple
 .asset-shell button:focus-visible,.asset-shell a:focus-visible,.asset-shell input:focus-visible,.asset-shell select:focus-visible{outline:3px solid #337baf;outline-offset:2px}
 .asset-shell a{color:var(--teal);font-weight:700;text-underline-offset:4px}
 .asset-top,.asset-flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.asset-top{padding:18px 0}
-.asset-top strong{color:var(--teal)}
-.asset-tabs{display:flex;gap:6px;overflow:auto;padding:6px 0 16px}
-.asset-tabs button{white-space:nowrap;background:transparent;border-color:transparent}
-.asset-tabs button[aria-pressed=true]{background:#deeeea;color:#064f46}
-.asset-hero{background:#103f3b;color:#fff;border-radius:22px;padding:clamp(20px,4vw,36px);margin-bottom:16px}
-.asset-hero p{color:#d0e8e3}
-.asset-hero select{color:var(--ink);width:100%}
 .asset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0}
-.asset-card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}
-.asset-number{display:block;font-size:clamp(21px,3vw,31px);font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.04em;overflow-wrap:anywhere}
 .asset-negative{color:#a4402e}
 .asset-muted,.asset-shell small{color:var(--muted)}
-.asset-hero small{color:#d0e8e3}
 .asset-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:14px 0}
 .asset-fields label{display:grid;align-content:start;gap:4px;font-size:14px}
 .asset-fields input,.asset-fields select{width:100%;min-width:0;font-size:16px}
-.asset-rows{display:grid;gap:10px;margin:12px 0}
-.asset-rows details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
 .asset-rows summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}
 .asset-rows form{margin-top:10px}
 .asset-shell section+section{margin-top:14px}
@@ -51,11 +35,70 @@ body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple
 .asset-schedule{list-style:none;margin:0;padding:0}
 .asset-schedule li{border-bottom:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
 .asset-badge{border-radius:100px;background:#e5f2ee;color:#07574e;padding:3px 9px;font-size:13px}
-.asset-savebar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0 15px}
 .asset-savebar [role=status]{flex:1;min-width:min(100%,180px);font-size:14px}
 .asset-login{width:min(92%,390px);margin:12vh auto;padding:26px}
-@media(max-width:600px){.asset-shell{padding:0 15px 38px}.asset-top{gap:8px}.asset-card{padding:14px}.asset-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.asset-hero{border-radius:16px}.asset-shell input[type=date]{appearance:none}}
+@media(max-width:600px){.asset-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.asset-shell input[type=date]{appearance:none}}
 @media(max-width:350px){.asset-grid{grid-template-columns:1fr}}
+
+:root{--ink:#19283d;--muted:#52647a;--line:#dfe7ee;--teal:#145953;--panel:#fff}
+body{margin:0;background:#eef3f7;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+.asset-shell{max-width:1440px;margin:auto;padding:0 32px 48px}
+#asset-app{display:grid;grid-template-columns:188px minmax(0,1fr);column-gap:26px;align-items:start}
+.asset-top{grid-column:1/-1;min-height:72px;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:24px}
+.asset-top strong{color:var(--ink);font-size:19px;letter-spacing:-.035em}
+.asset-tabs{grid-column:1;grid-row:2 / span 2;display:grid;gap:5px;overflow:visible;padding:5px;background:#e4ebf1;border-radius:14px}
+.asset-tabs button{background:transparent;text-align:left;white-space:normal;line-height:1.3;color:#344960;border:0;border-radius:10px}
+.asset-tabs button[aria-pressed=true]{background:#fff;color:#145953;box-shadow:0 1px 4px #1736591a}
+.asset-savebar,#asset-page{grid-column:2;min-width:0}
+.asset-savebar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 0 14px}
+.asset-savebar [role=status]{flex:0 1 auto}
+#asset-page>h1,.asset-page-head{margin-bottom:20px}
+.asset-page-head label,#asset-page>.asset-flex label{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--muted)}
+.asset-page-head select,#asset-page>.asset-flex select{width:clamp(150px,25vw,270px);max-width:100%}
+.asset-shell h1{font-size:clamp(27px,4vw,38px)}
+.asset-shell h2{font-size:19px}
+.asset-card{background:var(--panel);border:0;border-radius:17px;padding:20px;box-shadow:0 1px 3px #18283a0a;min-width:0;overflow-wrap:anywhere}
+.asset-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.asset-kpis .asset-card:first-child{background:#173c47;color:#fff}
+.asset-kpis .asset-card:first-child small{color:#d3e5e9}
+.asset-kpis .asset-card:nth-child(3){background:#e2f0ec}
+.asset-kpis h3{font-size:14px}
+.asset-number{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:clamp(20px,2.25vw,33px);font-weight:800;line-height:1.22;margin:10px 0 4px;letter-spacing:-.045em}
+.asset-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.asset-overview section+section{margin:0}
+.asset-breakdown{margin:8px 0 0}
+.asset-breakdown div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
+.asset-breakdown div:last-child{border:0}
+.asset-breakdown dd{margin:0;font-weight:750;text-align:right}
+.asset-editor{margin-bottom:14px}
+.asset-editor summary,.asset-notice summary{cursor:pointer;font-weight:750}
+.asset-rows{display:grid;gap:0;margin:12px 0}
+.asset-rows details{padding:12px 0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.asset-rows details[open]{padding:12px;background:#f5f8fb;border-bottom-color:transparent;border-radius:10px;margin:4px 0}
+.asset-budget-line{margin-top:12px}
+.asset-budget-line span{color:var(--muted);font-size:14px}
+.asset-budget-meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:4px}
+.asset-budget-meter progress{height:8px;accent-color:#087b6b}
+.asset-budget-line.quoted progress{accent-color:#426eae}
+.asset-budgets{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.asset-fields input[data-money]{font-variant-numeric:tabular-nums;font-weight:650}
+@media(max-width:1100px){.asset-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  .asset-shell{padding:0 14px 28px}
+  #asset-app{display:block}
+  .asset-top{margin-bottom:10px;min-height:59px}
+  .asset-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:15px}
+  .asset-tabs button{text-align:center;padding:6px 3px;font-size:13px}
+  .asset-kpis,.asset-grid{gap:8px}
+  .asset-kpis .asset-card,.asset-card{padding:14px}
+  .asset-number{font-size:clamp(20px,5.25vw,29px)}
+  .asset-kpis small{font-size:11px}
+  .asset-overview,.asset-budgets{grid-template-columns:1fr}
+  .asset-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .asset-login .asset-fields{grid-template-columns:1fr}
+  .asset-fields input[type=date]{width:100%;min-width:0}
+}
+@media(max-width:350px){.asset-kpis .asset-card{padding:11px}.asset-fields{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -85,6 +128,27 @@ body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple
 </main>
 <script>
 (() => {
+function formatMoneyInput(event) {
+  const input = event.target;
+  if (!input.matches('input[data-money]') || event.isComposing) return;
+  const before = input.value.slice(0, input.selectionEnd);
+  const normalize = text => text.normalize('NFKC').replace(/[,\s]/g, '');
+  const raw = normalize(input.value);
+  const decimal = input.dataset.money === 'decimal';
+  if (!(decimal ? /^\d*(?:\.\d*)?$/ : /^\d*$/).test(raw)) return;
+
+  const [whole, fraction] = raw.split('.');
+  input.value = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
+    (fraction === undefined ? '' : '.' + fraction);
+  const position = normalize(before).length;
+  let caret = 0;
+  let count = 0;
+  while (caret < input.value.length && count < position) {
+    if (input.value[caret++] !== ',') count++;
+  }
+  input.setSelectionRange(caret, caret);
+}
+
 const stages = ['가계약금', '계약금', '중도금', '잔금'];
 const categories = ['거래비용', '인테리어', '가전', '가구', '이사', '예비비'];
 const cashSources = ['보유 현금', '자산 처분', '매도대금 포함', '중복 여부 확인 중'];
@@ -359,7 +423,7 @@ function demoPlan() {
 const $ = id => document.getElementById(id);
 const page = $('asset-page');
 const status = $('asset-status');
-const tabs = ['대시보드', '주택 거래', '현금 시나리오', '예산·결산', '지급 일정', '대출 연동'];
+const tabs = ['대시보드', '부동산', '현금자산', '이사·인테리어 예산', '지급 일정', '대출 계산기'];
 const params = new URLSearchParams(location.search);
 const demo = true;
 let plan = emptyPlan();
@@ -377,8 +441,8 @@ const button = (label, action, key = '') => `<button type="button" data-action="
 const field = (label, key, value, type = 'text', extra = '') =>
   `<label>${label}<input name="${key}" type="${type}" value="${escape(value)}" ${extra}></label>`;
 const money = (label, key, value, optional = false) =>
-  field(label, key, value, 'number', `min="0" max="1000000000000" step="1" inputmode="numeric" ${optional ? '' : 'required'}`);
-const date = row => field('예정일 · 미정이면 비워 두세요', 'date', row.date, 'date');
+  field(label, key, value == null ? '' : value.toLocaleString('ko-KR'), 'text', `data-money inputmode="numeric" maxlength="25" ${optional ? '' : 'required'}`);
+const date = row => field('예정일', 'date', row.date, 'date');
 const label = row => field('항목 이름', 'label', row.label, 'text', 'required maxlength="100"');
 const options = (items, current, numeric = false) => items.map((item, index) =>
   `<option value="${escape(numeric ? index : item)}" ${(numeric ? index : item) === current ? 'selected' : ''}>${escape(item)}</option>`).join('');
@@ -397,41 +461,47 @@ const activeScenario = () => plan.scenarios[active];
 
 function dashboard() {
   const m = project(plan, activeScenario());
-  const paid = m.paidPurchase + m.paidExpenses;
+  const available = m.saleAvailable + m.cash + m.loan;
+  const reserve = sum(plan.expenses.filter(row => row.category === '예비비'), row => row.budget);
   const today = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul'}).format(new Date());
   const upcoming = timeline(plan).filter(row => row.date && row.date >= today && row.amount > row.paid).slice(0, 3);
   const notes = [...m.warnings, ...plan.notes];
-  return `<section class="asset-hero"><div class="asset-flex">
-    <div><h1>종합 자금 대시보드</h1><p>매도·매수 정산과 이사 예산을 한곳에서 확인하세요.</p></div>
-    ${select('자금 시나리오', 'active', plan.scenarios.map(s => s.name), active, true)}
-  </div><small>대출 실행 전 필요한 자금</small><strong class="asset-number">${won(m.needed)}</strong></section>
-  <div class="asset-grid">
-    ${card('앞으로 지급', m.remaining, '매수 잔여액과 부대·이사 비용')}
-    ${card('이미 지급', paid, '매수 및 부대·이사 실지급')}
-    ${card('매도 가용액', m.saleAvailable, '순매도대금에서 이미 사용한 금액 차감')}
-    ${card('시나리오 가용 현금', m.cash, '매도대금 및 중복 가능 금액 제외')}
+  return `<header class="asset-page-head asset-flex">
+    <h1>종합 자금 대시보드</h1>
+    ${select('자금 계획', 'active', plan.scenarios.map(s => s.name), active, true)}
+  </header>
+  <div class="asset-kpis" aria-label="자금 요약">
+    ${card('총 확보자금', available, '매도 가용액 + 현금 + 연동 대출')}
+    ${card('총 지급 예정금액', m.remaining, '아직 지급하지 않은 금액')}
+    ${card('예상 잔여자금', m.balance, m.balance < 0 ? '현재 계획으로는 자금 부족' : '예정 금액 지급 후')}
+    ${card('목표 예비비', reserve, '예산에 등록한 예비비')}
   </div>
-  <div class="asset-grid">
-    <section class="asset-card"><div class="asset-flex"><h2>자금조달</h2>${button('대출 연동', 'tab', 5)}</div>
-      <p>연동 대출 <strong>${won(m.loan)}</strong></p><p>${m.balance < 0 ? '부족액' : '조달 후 여유'} <strong class="${m.balance < 0 ? 'asset-negative' : ''}">${won(Math.abs(m.balance))}</strong></p>
-      <progress aria-label="조달 비율" max="1" value="${m.remaining ? Math.min(1, Math.max(0, (m.cash + m.saleAvailable + m.loan) / m.remaining)) : 0}"></progress>
+  <div class="asset-overview">
+    <section class="asset-card"><div class="asset-flex"><h2>확보자금 구성</h2>${button('대출 연결 보기', 'tab', 5)}</div>
+      <dl class="asset-breakdown">
+        <div><dt>매도 가용액</dt><dd>${won(m.saleAvailable)}</dd></div>
+        <div><dt>현금자산</dt><dd>${won(m.cash)}</dd></div>
+        <div><dt>연동 대출</dt><dd>${won(m.loan)}</dd></div>
+        <div><dt>이미 지급한 금액</dt><dd>${won(m.paidPurchase + m.paidExpenses)}</dd></div>
+      </dl>
     </section>
     <section class="asset-card"><div class="asset-flex"><h2>다가오는 일정</h2>${button('전체 일정', 'tab', 4)}</div>
-    ${schedule(upcoming)}</section>
+      ${schedule(upcoming)}
+    </section>
   </div>
-  ${notes.length ? `<section class="asset-notice"><h2>확인 필요</h2><ul>${notes.map(note => `<li>${escape(note)}</li>`).join('')}</ul></section>` : ''}`;
+  ${notes.length ? `<details class="asset-notice"><summary>확인 필요 ${notes.length}건</summary><ul>${notes.map(note => `<li>${escape(note)}</li>`).join('')}</ul></details>` : ''}`;
 }
 
 function property() {
   const m = project(plan, activeScenario());
   const p = plan.property;
-  return `<div class="asset-flex"><h1>주택 거래 정산</h1></div>
+  return `<div class="asset-flex"><h1>부동산</h1></div>
   <div class="asset-grid">${card('순매도대금', m.saleNet)}${card('매도 실수령', m.paidSales)}${card('매수 실지급', m.paidPurchase)}</div>
-  <section class="asset-card"><h2>거래 기준 금액</h2>
+  <details class="asset-card asset-editor"><summary>거래 금액 수정</summary>
   ${form('property', [money('매도 계약가', 'sale', p.sale), money('기존 대출 상환액', 'debt', p.debt),
     money('매도 중개보수', 'saleFee', p.saleFee), money('매도 기타 공제', 'saleOther', p.saleOther),
     money('이미 사용한 매도대금', 'saleConsumed', p.saleConsumed), money('매수 계약가', 'purchase', p.purchase)].join(''))}
-  <small>이미 지급한 비용에 쓴 매도대금은 ‘이미 사용한 매도대금’에 입력하세요. 대출 상환액과 매도비용은 위 공제 칸에서 관리합니다.</small></section>
+  <small>이미 지급한 비용에 쓴 매도대금은 ‘이미 사용한 매도대금’에 입력하세요.</small></details>
   <section class="asset-card"><h2>계약금·중도금·잔금</h2>
   ${rows('payment', plan.payments, r => `${escape(r.side)} · ${escape(r.stage)} · ${escape(r.label)} — ${amounts(r.paid, r.amount)}`,
     r => select('거래 구분', 'side', ['매수', '매도'], r.side) + select('단계', 'stage', stages, r.stage) + label(r) +
@@ -440,34 +510,49 @@ function property() {
 
 function cash() {
   const s = activeScenario();
-  return `<h1>현금·자산 처분 시나리오</h1>
+  return `<h1>현금자산</h1>
   <div class="asset-grid">${plan.scenarios.map((item, i) => {
     const m = project(plan, item);
     return `<article class="asset-card"><h3>${escape(item.name)}</h3><strong class="asset-number">${won(m.cash)}</strong><p>대출 전 필요액 ${won(m.needed)}</p>${i === active ? pill('편집 중') : button('선택', 'scenario', i)}</article>`;
   }).join('')}</div>
-  <section class="asset-card"><div class="asset-flex"><h2>시나리오 편집</h2><div class="asset-flex">${button('빈 시나리오 추가', 'add-scenario')} ${button('현재 시나리오 복제', 'copy-scenario')}</div></div>
-    ${form('scenario', field('시나리오 이름', 'name', s.name, 'text', 'required maxlength="60"'), plan.scenarios.length > 1)}
+  <section class="asset-card"><div class="asset-flex"><h2>자금 계획 편집</h2><div class="asset-flex">${button('빈 시나리오 추가', 'add-scenario')} ${button('현재 시나리오 복제', 'copy-scenario')}</div></div>
+    ${form('scenario', field('계획 이름', 'name', s.name, 'text', 'required maxlength="60"'), plan.scenarios.length > 1)}
     <p class="asset-muted">현재 남은 현금과 이사에 사용할 처분 예상액을 입력하세요. 매도대금이 들어 있는 계좌는 분리하거나 ‘매도대금 포함’으로 표시하세요.</p>
     ${rows('cash', s.cash, r => `${escape(r.label)} · ${escape(r.source)} — ${won(r.amount)}`,
       r => label(r) + select('자금 출처', 'source', cashSources, r.source) + money('가용 예상액', 'amount', r.amount) + date(r), '자산 추가')}
   </section>`;
 }
 
+function budgetBar(label, value, budget, type) {
+  const ratio = budget > 0 ? value / budget * 100 : null;
+  return `<div class="asset-budget-line ${type}">
+    <div class="asset-flex"><span>${label}</span><strong>${won(value)}</strong></div>
+    ${ratio === null ? '' : `<div class="asset-budget-meter"><progress max="100" value="${Math.min(ratio, 100)}" aria-label="${label}의 예산 대비 비율" aria-valuetext="${Math.round(ratio)}%"></progress><small>${Math.round(ratio)}%</small></div>`}
+  </div>`;
+}
+
 function budget() {
   const purchase = plan.property.purchase;
-  const rowsOf = name => plan.expenses.filter(r => r.category === name);
-  return `<h1>예산·결산</h1><p class="asset-muted">실지급액은 결산에, 남은 예상액은 필요 자금에 반영합니다. 세금·수수료율은 확인 후 입력하세요.</p>
-    <div class="asset-grid">${categories.map(name => {
-      const items = rowsOf(name);
-      return card(name, sum(items, r => Math.max(0, expenseTotal(r, purchase) - r.paid)),
-        '예산 ' + won(sum(items, r => r.budget)) + ' · 지급 ' + won(sum(items, r => r.paid)));
-    }).join('')}</div>
-    <section class="asset-card"><h2>비용 항목</h2>
+  const groups = categories.map(name => {
+    const items = plan.expenses.filter(row => row.category === name);
+    const budget = sum(items, row => row.budget);
+    const quotes = items.filter(row => row.forecast != null && !row.rate);
+    const paid = sum(items, row => row.paid);
+    return `<article class="asset-card asset-budget-group">
+      <div class="asset-flex"><h3>${name}</h3><span class="asset-muted">예산 <strong>${won(budget)}</strong></span></div>
+      ${quotes.length ? budgetBar('계약·견적금액', sum(quotes, row => row.forecast), budget, 'quoted') : '<p class="asset-muted">등록된 계약·견적금액 없음</p>'}
+      ${budgetBar('실제 지급액', paid, budget, 'paid')}
+    </article>`;
+  });
+  return `<h1>이사·인테리어 예산</h1>
+    <div class="asset-grid asset-budgets">${groups.join('')}</div>
+    <section class="asset-card"><h2>비용 상세</h2>
     ${rows('expense', plan.expenses, r => `${escape(r.category)} · ${escape(r.label)} — ${amounts(r.paid, expenseTotal(r, purchase))}`,
       r => select('분류', 'category', categories, r.category) + label(r) + money('예산', 'budget', r.budget) +
-        money('예상 총비용 · 선택', 'forecast', r.forecast, true) +
-        field('매수가 대비 % · 입력 시 우선 적용', 'rate', r.rate || '', 'number', 'min="0" max="100" step="0.0001" inputmode="decimal"') +
-        money('실지급', 'paid', r.paid) + date(r), '비용 추가')}</section>`;
+        money('계약·견적금액 (선택)', 'forecast', r.forecast, true) +
+        field('매수가 대비 비율 (%)', 'rate', r.rate || '', 'number', 'min="0" max="100" step="0.0001" inputmode="decimal"') +
+        money('실제 지급액', 'paid', r.paid) + date(r), '비용 추가')}
+    <small>계약·견적금액은 기존 예상 총비용 항목입니다. 비율을 입력한 비용은 기존 방식대로 매수가에 비율을 적용합니다.</small></section>`;
 }
 
 function schedule(items) {
@@ -486,7 +571,7 @@ function loan() {
   const s = activeScenario();
   const m = project(plan, s);
   const quote = s.loan ? simulate(s.loan) : null;
-  return `<div class="asset-flex"><h1>대출·자금조달</h1>${select('자금 시나리오', 'active', plan.scenarios.map(item => item.name), active, true)}</div>
+  return `<div class="asset-flex"><h1>대출 계산기</h1>${select('자금 계획', 'active', plan.scenarios.map(item => item.name), active, true)}</div>
     <div class="asset-grid">${card('대출 전 필요액', m.needed)}${card('조달 대출 합계', m.loan, '은행 + 회사 대출 원금')}${card(m.balance < 0 ? '조달 후 부족액' : '조달 후 여유', Math.abs(m.balance))}</div>
     <section class="asset-card"><h2>대출 계산기 연결</h2>
       ${quote ? `<p><strong>${escape(s.loan.name)}</strong> · 첫 달 정기 납입 ${won(quote.phases.initial.regular)} · 최대 정기 납입 ${won(quote.maxRegular.amount)}</p>${button('연결 해제', 'unlink')}` : '<p>연결한 대출안이 없습니다.</p>'}
@@ -530,6 +615,8 @@ function discardUnapplied() {
 }
 
 page.addEventListener('input', event => {
+  formatMoneyInput(event);
+  if (event.target.matches('input[data-money]')) event.target.setCustomValidity('');
   if (event.target.form) event.target.form.dataset.changed = '1';
 });
 
@@ -542,6 +629,15 @@ page.addEventListener('submit', event => {
   if ([...page.querySelectorAll('form[data-changed]')].some(other => other !== f) &&
       !confirm('다른 항목의 반영하지 않은 입력을 버릴까요?')) return;
   const data = Object.fromEntries(new FormData(f));
+  for (const input of f.querySelectorAll('input[data-money]')) {
+    const raw = input.value.normalize('NFKC').replace(/[,\s]/g, '');
+    if (!/^\d*$/.test(raw) || Number(raw) > 1000000000000 || (!raw && input.required)) {
+      input.setCustomValidity('0원 이상 1조원 이하의 금액을 숫자로 입력하세요.');
+      input.reportValidity();
+      return;
+    }
+    data[input.name] = raw === '' ? null : Number(raw);
+  }
   for (const input of f.querySelectorAll('input[type=number]')) {
     data[input.name] = input.name === 'forecast' && !input.value ? null : Number(input.value);
   }

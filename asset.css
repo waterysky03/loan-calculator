@@ -1,11 +1,8 @@
 [hidden]{display:none!important}
-:root{color-scheme:light;--ink:#18283a;--muted:#53677a;--line:#dce5ea;--teal:#07574e;--panel:#fff}
-body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
-.asset-shell{max-width:1140px;margin:auto;padding:0 28px 52px}
 .asset-shell *{box-sizing:border-box}
 .asset-shell h1,.asset-shell h2,.asset-shell h3{line-height:1.25;margin:0}
-.asset-shell h1{font-size:clamp(28px,5vw,43px);letter-spacing:-.05em}
-.asset-shell h2{font-size:23px;letter-spacing:-.035em}
+.asset-shell h1{letter-spacing:-.05em}
+.asset-shell h2{letter-spacing:-.035em}
 .asset-shell h3{font-size:16px}
 .asset-shell p{margin:8px 0}
 .asset-shell button,.asset-shell input,.asset-shell select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:#fff;min-height:44px;padding:8px 12px}
@@ -15,25 +12,12 @@ body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple
 .asset-shell button:focus-visible,.asset-shell a:focus-visible,.asset-shell input:focus-visible,.asset-shell select:focus-visible{outline:3px solid #337baf;outline-offset:2px}
 .asset-shell a{color:var(--teal);font-weight:700;text-underline-offset:4px}
 .asset-top,.asset-flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.asset-top{padding:18px 0}
-.asset-top strong{color:var(--teal)}
-.asset-tabs{display:flex;gap:6px;overflow:auto;padding:6px 0 16px}
-.asset-tabs button{white-space:nowrap;background:transparent;border-color:transparent}
-.asset-tabs button[aria-pressed=true]{background:#deeeea;color:#064f46}
-.asset-hero{background:#103f3b;color:#fff;border-radius:22px;padding:clamp(20px,4vw,36px);margin-bottom:16px}
-.asset-hero p{color:#d0e8e3}
-.asset-hero select{color:var(--ink);width:100%}
 .asset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0}
-.asset-card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}
-.asset-number{display:block;font-size:clamp(21px,3vw,31px);font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.04em;overflow-wrap:anywhere}
 .asset-negative{color:#a4402e}
 .asset-muted,.asset-shell small{color:var(--muted)}
-.asset-hero small{color:#d0e8e3}
 .asset-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:14px 0}
 .asset-fields label{display:grid;align-content:start;gap:4px;font-size:14px}
 .asset-fields input,.asset-fields select{width:100%;min-width:0;font-size:16px}
-.asset-rows{display:grid;gap:10px;margin:12px 0}
-.asset-rows details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
 .asset-rows summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}
 .asset-rows form{margin-top:10px}
 .asset-shell section+section{margin-top:14px}
@@ -43,8 +27,67 @@ body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple
 .asset-schedule{list-style:none;margin:0;padding:0}
 .asset-schedule li{border-bottom:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
 .asset-badge{border-radius:100px;background:#e5f2ee;color:#07574e;padding:3px 9px;font-size:13px}
-.asset-savebar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0 15px}
 .asset-savebar [role=status]{flex:1;min-width:min(100%,180px);font-size:14px}
 .asset-login{width:min(92%,390px);margin:12vh auto;padding:26px}
-@media(max-width:600px){.asset-shell{padding:0 15px 38px}.asset-top{gap:8px}.asset-card{padding:14px}.asset-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.asset-hero{border-radius:16px}.asset-shell input[type=date]{appearance:none}}
+@media(max-width:600px){.asset-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.asset-shell input[type=date]{appearance:none}}
 @media(max-width:350px){.asset-grid{grid-template-columns:1fr}}
+
+:root{--ink:#19283d;--muted:#52647a;--line:#dfe7ee;--teal:#145953;--panel:#fff}
+body{margin:0;background:#eef3f7;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+.asset-shell{max-width:1440px;margin:auto;padding:0 32px 48px}
+#asset-app{display:grid;grid-template-columns:188px minmax(0,1fr);column-gap:26px;align-items:start}
+.asset-top{grid-column:1/-1;min-height:72px;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:24px}
+.asset-top strong{color:var(--ink);font-size:19px;letter-spacing:-.035em}
+.asset-tabs{grid-column:1;grid-row:2 / span 2;display:grid;gap:5px;overflow:visible;padding:5px;background:#e4ebf1;border-radius:14px}
+.asset-tabs button{background:transparent;text-align:left;white-space:normal;line-height:1.3;color:#344960;border:0;border-radius:10px}
+.asset-tabs button[aria-pressed=true]{background:#fff;color:#145953;box-shadow:0 1px 4px #1736591a}
+.asset-savebar,#asset-page{grid-column:2;min-width:0}
+.asset-savebar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 0 14px}
+.asset-savebar [role=status]{flex:0 1 auto}
+#asset-page>h1,.asset-page-head{margin-bottom:20px}
+.asset-page-head label,#asset-page>.asset-flex label{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--muted)}
+.asset-page-head select,#asset-page>.asset-flex select{width:clamp(150px,25vw,270px);max-width:100%}
+.asset-shell h1{font-size:clamp(27px,4vw,38px)}
+.asset-shell h2{font-size:19px}
+.asset-card{background:var(--panel);border:0;border-radius:17px;padding:20px;box-shadow:0 1px 3px #18283a0a;min-width:0;overflow-wrap:anywhere}
+.asset-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.asset-kpis .asset-card:first-child{background:#173c47;color:#fff}
+.asset-kpis .asset-card:first-child small{color:#d3e5e9}
+.asset-kpis .asset-card:nth-child(3){background:#e2f0ec}
+.asset-kpis h3{font-size:14px}
+.asset-number{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:clamp(20px,2.25vw,33px);font-weight:800;line-height:1.22;margin:10px 0 4px;letter-spacing:-.045em}
+.asset-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.asset-overview section+section{margin:0}
+.asset-breakdown{margin:8px 0 0}
+.asset-breakdown div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
+.asset-breakdown div:last-child{border:0}
+.asset-breakdown dd{margin:0;font-weight:750;text-align:right}
+.asset-editor{margin-bottom:14px}
+.asset-editor summary,.asset-notice summary{cursor:pointer;font-weight:750}
+.asset-rows{display:grid;gap:0;margin:12px 0}
+.asset-rows details{padding:12px 0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.asset-rows details[open]{padding:12px;background:#f5f8fb;border-bottom-color:transparent;border-radius:10px;margin:4px 0}
+.asset-budget-line{margin-top:12px}
+.asset-budget-line span{color:var(--muted);font-size:14px}
+.asset-budget-meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:4px}
+.asset-budget-meter progress{height:8px;accent-color:#087b6b}
+.asset-budget-line.quoted progress{accent-color:#426eae}
+.asset-budgets{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.asset-fields input[data-money]{font-variant-numeric:tabular-nums;font-weight:650}
+@media(max-width:1100px){.asset-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  .asset-shell{padding:0 14px 28px}
+  #asset-app{display:block}
+  .asset-top{margin-bottom:10px;min-height:59px}
+  .asset-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:15px}
+  .asset-tabs button{text-align:center;padding:6px 3px;font-size:13px}
+  .asset-kpis,.asset-grid{gap:8px}
+  .asset-kpis .asset-card,.asset-card{padding:14px}
+  .asset-number{font-size:clamp(20px,5.25vw,29px)}
+  .asset-kpis small{font-size:11px}
+  .asset-overview,.asset-budgets{grid-template-columns:1fr}
+  .asset-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .asset-login .asset-fields{grid-template-columns:1fr}
+  .asset-fields input[type=date]{width:100%;min-width:0}
+}
+@media(max-width:350px){.asset-kpis .asset-card{padding:11px}.asset-fields{grid-template-columns:1fr}}
