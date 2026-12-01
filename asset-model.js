@@ -86,23 +86,32 @@ export function assetFunding(asset, use) {
   const available = availableNow + availableLater;
   const selected = !use || asset.source === '확인 보류' ? 0 :
     use.mode === '전액 사용' ? available : use.mode === '일부 사용' ? Math.min(use.amount, available) : 0;
-  return {now: Math.min(selected, availableNow), future: left(selected, availableNow), available,
+  const owned = asset.source === '보유 현금' ? availableNow : left(asset.value + asset.actual, asset.overlap);
+  return {now: Math.min(selected, availableNow), future: left(selected, availableNow), available, owned,
+    realized: asset.source === '현금화' ? availableNow : 0,
     date: use?.legacyDate ?? asset.date};
 }
 
 export function cashSummary(plan, scenario, closing, today = todaySeoul()) {
-  const owned = plan.assets.filter(asset => ['보유 현금', '현금화'].includes(asset.source));
-  const measured = owned.map(asset => {
-    const funds = assetFunding(asset, scenario.uses[asset.id]);
-    const value = asset.source === '보유 현금' ? asset.value : asset.value + asset.actual;
-    return {asset, funds, value};
-  });
+  const funds = plan.assets
+    .filter(asset => asset.source === '보유 현금' || asset.source === '현금화')
+    .map(asset => assetFunding(asset, scenario.uses[asset.id]));
+  const owned = sum(funds, row => row.owned);
+  const selected = sum(funds, row => row.now + row.future);
   return {
-    owned: sum(owned, row => row.value),
-    selected: sum(measured, ({funds}) => funds.now + funds.future),
-    unused: sum(measured, ({asset, funds, value}) => left(value, asset.overlap + funds.now + funds.future)),
-    byClosing: closing && closing >= today ? sum(measured, ({funds}) =>
-      funds.now + (funds.date && funds.date <= closing ? funds.future : 0)) : null
+    owned,
+    realized: sum(funds, row => row.realized),
+    selected,
+    unused: owned - selected,
+    byClosing: closing && closing >= today ? sum(funds, row =>
+      row.now + (row.date && row.date <= closing ? row.future : 0)) : null
+  };
+}
+
+export function loanPrincipals(scenario) {
+  return {
+    bank: scenario.bankPrincipal ?? scenario.loan?.bank.amount ?? 0,
+    company: scenario.companyPrincipal ?? scenario.loan?.company.amount ?? 0
   };
 }
 
@@ -110,8 +119,8 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
   const p = plan.property;
   const events = [];
   const historical = [];
-  const add = (date, label, amount, direction, closingDue = false) => {
-    if (amount > 0) events.push({date, label, amount, direction, closingDue});
+  const add = (date, label, amount, direction, closingDue = false, reference = null) => {
+    if (amount > 0) events.push({date, label, amount, direction, closingDue, reference});
   };
   const record = (date, label, amount, direction) => {
     if (amount > 0) historical.push({date, label, amount, direction});
@@ -127,13 +136,13 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
   let saleRoom = left(saleTotal, paidSales);
   for (const row of [...sales].sort((a,b) => (a.date || '9999').localeCompare(b.date || '9999'))) {
     const amount = Math.min(saleRoom, left(row.amount, row.paid));
-    add(row.date, row.stage + ' · ' + row.label, amount, 'in');
+    add(row.date, row.stage + ' · ' + row.label, amount, 'in', false, {kind:'payment',id:row.id});
     record(row.actualDate, row.stage + ' · ' + row.label, row.paid, 'in');
     saleRoom -= amount;
   }
   add('', '매도대금 중 일정 미정', saleRoom, 'in');
   for (const row of purchases) {
-    add(row.date, row.stage + ' · ' + row.label, left(row.amount, row.paid), 'out', true);
+    add(row.date, row.stage + ' · ' + row.label, left(row.amount, row.paid), 'out', true, {kind:'payment',id:row.id});
     record(row.actualDate, row.stage + ' · ' + row.label, row.paid, 'out');
   }
   add('', '매수대금 중 일정 미정', left(buyTotal, buysScheduled), 'out', true);
@@ -164,8 +173,7 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
     add(funds.date, '자금 확보 · ' + asset.label, funds.future, 'in');
     record(asset.actualDate || '', '현금화 · ' + asset.label, asset.actual, 'in');
   }
-  const bank = scenario.loan?.bank.amount ?? 0;
-  const company = scenario.loan?.company.amount ?? 0;
+  const {bank, company} = loanPrincipals(scenario);
   const loan = bank + company;
   add(scenario.bankLoanDate ?? scenario.loanDate, '은행 대출', bank, 'in');
   add(scenario.companyLoanDate ?? scenario.loanDate, '회사 대출', company, 'in');
@@ -179,10 +187,10 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
     uses[row.category] += total - paid;
     record(row.actualDate, row.label, row.paid, 'out');
     for (const item of row.installments) {
-      add(item.date, row.label + ' · ' + item.label, left(item.amount, item.paid), 'out', (item.closingDue || row.closingDue) === '예');
+      add(item.date, row.label + ' · ' + item.label, left(item.amount, item.paid), 'out', (item.closingDue || row.closingDue) === '예', {kind:'installment',id:row.id+'/'+item.id});
       record(item.actualDate, row.label + ' · ' + item.label, item.paid, 'out');
     }
-    add(row.date, row.label, left(total - paid, sum(row.installments, i => left(i.amount, i.paid))), 'out', row.closingDue === '예');
+    add(row.date, row.label, left(total - paid, sum(row.installments, i => left(i.amount, i.paid))), 'out', row.closingDue === '예', {kind:'expense',id:row.id});
   }
   const buyRemaining = buyTotal - paidPurchase;
   const remaining = buyRemaining + sum(Object.values(uses), value => value);
@@ -210,6 +218,8 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
   const unknownOut = sum(events.filter(row => !row.date && row.direction === 'out'), row => row.amount);
   const closingBalance = closing && closing >= today ? (days.filter(day => day.date <= closing).at(-1)?.balance ?? opening) : null;
   const unknownClosingOut = sum(events.filter(row => !row.date && row.direction === 'out' && row.closingDue), row => row.amount);
+  const conservativeClosingBalance = closingBalance === null ? null : closingBalance - unknownClosingOut;
+  const flowBalance = running + unknownIn - unknownOut;
   const critical = [];
   if (closingBalance !== null) {
     if (closingBalance < 0) critical.push('잔금일 기준 ' + won(-closingBalance) + ' 부족합니다.');
@@ -251,6 +261,6 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
   return {paidSales, paidPurchase, saleNet, saleAvailable, saleCosts, saleCostsPaid, saleRefund, openingSale, funding,
     cash, bank, company, loan, totalFunding, uses, paidExpenses, remaining, buyRemaining, balance, target, afterReserve,
     needed: left(remaining, saleAvailable + cash), neededWithReserve: left(remaining + target, saleAvailable + cash), cashNeeded: Math.max(0, -afterReserve), potential,
-    closing, closingBalance, opening, days, events, historical, unknownIn, unknownOut, unknownClosingOut, critical, warnings,
+    closing, closingBalance, conservativeClosingBalance, flowBalance, opening, days, events, historical, unknownIn, unknownOut, unknownClosingOut, critical, warnings,
     upcoming: events.filter(row => row.date >= today && row.date <= through).sort((a,b) => a.date.localeCompare(b.date))};
 }

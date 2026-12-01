@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyPlan, normalizePlan, project, budgetSummary} from '../asset-model.js';
+import {emptyPlan, normalizePlan, project, budgetSummary, cashSummary} from '../asset-model.js';
 import {createAutoSave, mergePlans} from '../asset-save.js';
 import {demoPlan} from '../asset-demo.js';
+import {encodeAssetBackup, decodeAssetBackup} from '../asset-backup.js';
 import {simulate} from '../engine.js';
 
 const asOf = '2026-12-01';
@@ -215,4 +216,78 @@ test('가전과 가구 통합 예산은 품목과 배정액을 한 번만 집계
   plan.categoryBudgets['가전·가구'] = 48;
   assert.deepEqual(budgetSummary(plan,'가전·가구'),{budget:48,estimated:50,paid:15,unpaid:35,contracted:50,delta:-2});
   assert.equal(project(plan,undefined,asOf).remaining,35);
+});
+
+test('일부 매도대금이 예금으로 들어가도 가용자산과 실제 현금화를 한 번만 집계한다', () => {
+  const plan = emptyPlan();
+  const s = plan.scenarios[0];
+  plan.assets = [
+    asset('stock','현금화',70,60,30,30,future),
+    asset('deposit','보유 현금',50,0,0,0,'')
+  ];
+  s.uses = {stock:{mode:'전액 사용',amount:0},deposit:{mode:'전액 사용',amount:0}};
+  assert.deepEqual(cashSummary(plan,s,closing,asOf),{owned:120,realized:0,selected:80,unused:40,byClosing:80});
+  assert.equal(project(plan,s,asOf).cash,80);
+  s.uses.stock.mode = '미사용';
+  assert.deepEqual(cashSummary(plan,s,closing,asOf),{owned:120,realized:0,selected:50,unused:70,byClosing:50});
+  plan.assets[0].overlap = 0;
+  plan.assets[1].value = 20;
+  assert.equal(cashSummary(plan,s,closing,asOf).realized,30);
+  assert.equal(cashSummary(plan,s,closing,asOf).owned,120);
+});
+
+test('계좌에 남은 매도 계약금과 이미 지급한 매도 계약금을 이중 반영하지 않는다', () => {
+  const plan = planWithHouse();
+  const s = plan.scenarios[0];
+  plan.property.saleConsumed = 0;
+  plan.assets = [{...asset('cash','보유 현금',110,0,0,70,''),saleOverlap:70}];
+  s.uses.cash = {mode:'전액 사용',amount:0};
+  const banked = project(plan,s,asOf);
+  assert.equal(banked.opening,110);
+  assert.equal(banked.cash,40);
+  assert.equal(banked.remaining,620);
+  assert.equal(banked.flowBalance,banked.balance);
+
+  plan.property.saleConsumed = 70;
+  plan.assets[0].value = 40;
+  plan.assets[0].overlap = 0;
+  plan.assets[0].saleOverlap = 0;
+  plan.expenses = [expense({paid:70,contract:100})];
+  const spent = project(plan,s,asOf);
+  assert.equal(spent.opening,40);
+  assert.equal(spent.paidExpenses,70);
+  assert.equal(spent.remaining,650);
+  assert.equal(spent.balance,spent.flowBalance);
+});
+
+test('보수적 잔금일은 날짜 미정 필수 비용만 추가하고 날짜 흐름의 최종 합계를 보존한다', () => {
+  const plan = planWithHouse();
+  plan.expenses = [expense({closingDue:'예',paid:4}),expense({id:'optional',closingDue:'아니오',contract:12})];
+  const s = plan.scenarios[0];
+  s.bankPrincipal = 123;
+  s.companyPrincipal = 45;
+  s.bankLoanDate = closing;
+  s.companyLoanDate = afterClosing;
+  const m = project(plan,s,asOf);
+  assert.equal(m.loan,168);
+  assert.equal(m.closingBalance,-172);
+  assert.equal(m.unknownClosingOut,30);
+  assert.equal(m.conservativeClosingBalance,-202);
+  assert.equal(m.flowBalance,m.balance);
+});
+
+test('백업은 전체 계획을 복원하고 검토판과 가족 데이터의 교차 복원을 거부한다', () => {
+  const plan = demoPlan();
+  const raw = encodeAssetBackup(plan,true,{list:[plan.scenarios[0].loan]});
+  assert.deepEqual(decodeAssetBackup(raw,true).plan,JSON.parse(JSON.stringify(plan)));
+  assert.equal('calculator' in JSON.parse(raw),false);
+  assert.throws(()=>decodeAssetBackup(raw,false));
+  const family = encodeAssetBackup(plan,false,{list:[plan.scenarios[0].loan],sets:[]});
+  assert.equal(decodeAssetBackup(family,false).calculator.list.length,1);
+  assert.throws(()=>decodeAssetBackup(family,true));
+  plan.expenses[0].installments = {};
+  assert.throws(()=>decodeAssetBackup(encodeAssetBackup(plan,true),true));
+  plan.expenses[0].installments = [];
+  plan.scenarios[0].loan.company.lumpMonth = 1e12;
+  assert.throws(()=>decodeAssetBackup(encodeAssetBackup(plan,true),true));
 });

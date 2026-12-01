@@ -1,5 +1,6 @@
 import {emptyPlan, normalizePlan, project, budgetSummary, groupOf, cashSummary, expenseProjected, expensePaid, assetFunding,
   newId, newScenario, stages, categories, assetTypes, assetSources, progressStates, won, sum, left, todaySeoul} from './asset-model.js';
+import {encodeAssetBackup, decodeAssetBackup, loanStorageKeys} from './asset-backup.js';
 import {formatMoneyInput} from './money-input.js';
 import {createAutoSave} from './asset-save.js';
 import {simulate} from './engine.js';
@@ -21,6 +22,7 @@ let active;
 let section = params.has('funding') ? 5 : 0;
 let db, saver, backupKey, draftLoan;
 let ready = false;
+let restoring = false;
 let invalid = false;
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -30,8 +32,11 @@ const button = (label, action, key = '', className = '') =>
   `<button type="button" class="${className}" data-action="${action}" data-key="${esc(key)}">${label}</button>`;
 const field = (label, name, value, type = 'text', attrs = '') =>
   `<label>${label}<input name="${esc(name)}" type="${type}" value="${esc(value)}" ${attrs}></label>`;
-const money = (label, name, value, optional = false) =>
-  field(label, name, value?.toLocaleString('ko-KR'), 'text', `data-money inputmode="numeric" maxlength="25" ${optional ? 'data-optional' : 'required'}`);
+const money = (label, name, value, optional = false) => {
+  const formatted = value?.toLocaleString('ko-KR') ?? '';
+  return field(label,name,formatted,'text',`data-money inputmode="numeric" maxlength="25"
+    ${formatted.length >= 15 ? 'data-long' : ''} ${optional ? 'data-optional' : 'required'}`);
+};
 const text = (label, name, value, required = false) => field(label, name, value, 'text', `maxlength="200" ${required ? 'required' : ''}`);
 const date = (label, name, value) => field(label, name, value, 'date');
 const select = (label, name, value, choices) => `<label>${label}<select name="${esc(name)}">
@@ -83,10 +88,11 @@ function budgetOverview() {
     }).join(''),'asset-summary-table');
 }
 
-function eventList(events) {
+function eventList(events, quick = false) {
   if (!events.length) return '<p class="asset-muted">등록된 일정이 없습니다.</p>';
   return `<ul class="asset-schedule">${events.map(row => `<li><span>${esc(row.date || '일정 미정')} · ${row.direction === 'in' ? '수령' : '지급'}
-    <strong>${esc(row.label)}</strong></span>${amount(row.amount)}</li>`).join('')}</ul>`;
+    <strong>${esc(row.label)}</strong></span>${amount(row.amount)}
+    ${quick && row.reference ? button(row.direction === 'in' ? '수령 완료' : '지급 완료','complete-event',row.reference.kind+'/'+row.reference.id,'text-button') : ''}</li>`).join('')}</ul>`;
 }
 
 function monthList(days) {
@@ -106,6 +112,13 @@ function monthList(days) {
     <div class="asset-flex"><span>월말 예상 잔액</span>${amount(item.balance, true)}</div></div>`).join('')}</div>`;
 }
 
+function closingConservative(m) {
+  if (m.conservativeClosingBalance === null) return '';
+  return `<div class="asset-card asset-flex asset-conservative"><div><strong>보수적 잔금일 예상 잔액</strong>
+    <p class="asset-muted">날짜가 미정인 잔금일까지의 필수 비용 ${amount(m.unknownClosingOut)} 차감</p></div>
+    ${amount(m.conservativeClosingBalance,true)}</div>`;
+}
+
 function dashboard() {
   const m = project(plan, current());
   const notes = [...m.warnings, ...plan.notes];
@@ -117,6 +130,7 @@ function dashboard() {
     ${card('주택 잔금일 예상 잔액', m.closingBalance, closingNote, true)}
   </div>
   <p class="asset-reserve">목표 예비비 ${amount(m.target)}</p>
+  ${closingConservative(m)}
   ${m.critical.length ? `<section class="asset-notice asset-critical" role="status"><h2>지금 확인할 사항</h2><ul>
     ${m.critical.map(note => `<li>${esc(note)}</li>`).join('')}</ul></section>` : ''}
   <div class="asset-overview">
@@ -145,6 +159,7 @@ function paymentEditor(row) {
     ${edit('payment', row.id, select('단계', 'stage', row.stage, stages) + text('일정 이름','label',row.label,true) +
       money('전체 금액','amount',row.amount) + money('실제 금액','paid',row.paid) + date('예정일','date',row.date) +
       date('실제 처리일','actualDate',row.actualDate))}
+    ${left(row.amount,row.paid) ? button(row.side === '매도' ? '수령 완료' : '지급 완료','complete-event','payment/'+row.id)+' ' : ''}
     ${button('일정 삭제','delete-payment',row.id,'danger')}</details>`;
 }
 
@@ -213,8 +228,8 @@ function cash() {
         button('공통 자산 삭제','delete-asset',asset.id,'danger'))}`;
   }).join('');
   return heading('현금자산',scenarioSelect())+live('cash-totals',`<div class="asset-kpis">
-    ${card('총 보유자산',totals.owned,'등록 평가 기준')}${card('사용 예정자산',totals.selected,'중복 제외 후 반영액')}
-    ${card('미사용 잔여자산',totals.unused,'평가액에서 중복 및 사용액 차감')}${card('잔금일까지 확보 가능',totals.byClosing,'선택한 자산 중 날짜 확인분')}</div>`) +
+    ${card('총 보유자산',totals.owned,'중복 제외 후 · 현금화 유입 포함')}${card('사용 예정자산',totals.selected,'중복 제외 후 반영액')}
+    ${card('미사용 잔여자산',totals.unused,'총 보유자산 − 사용 예정자산')}${card('잔금일까지 확보 가능',totals.byClosing,'선택한 자산 중 날짜 확인분')}</div><p class="asset-reserve">실제 현금화 자금 (중복 제외) ${amount(totals.realized)}</p>`) +
     panel('공통 자산 관리표',table(columns,rows,'asset-input-table')+button('자산 추가','add-asset'))+
     panel('시나리오 비교',live('cash-comparison',comparison)+edit('scenario',s.id,text('시나리오 이름','name',s.name,true))+
       `<div class="asset-tools">${button('시나리오 추가','add-scenario')}${button('현재 시나리오 복제','copy-scenario')}
@@ -273,25 +288,30 @@ function schedulePage() {
   return heading('지급 일정과 자금 흐름',scenarioSelect()) + live('schedule',
     `<div class="asset-kpis">${card('현재 가용자금',m.opening)}${card('잔금일 잔액',m.closingBalance,esc(m.closing || '잔금일 미등록'),true)}
     ${card('일정 미정 수령',m.unknownIn)}${card('일정 미정 지급',m.unknownOut)}</div>` +
+    closingConservative(m) +
     (first ? `<p class="asset-notice">자금 부족 발생일 <strong>${esc(first.date)} · ${won(-first.balance)} 부족</strong></p>` : '') +
     panel('월별 흐름',monthList(m.days)) +
-    panel('날짜별 흐름',m.days.length ? `<div class="asset-rows">${m.days.map(day => `<details><summary><span>${esc(day.date)}${day.date === m.closing ? ' · 주택 잔금일' : ''}</span>
+    panel('날짜별 흐름',m.days.length ? `<div class="asset-rows">${m.days.map(day => `<details data-open="flow-${esc(day.date)}"><summary><span>${esc(day.date)}${day.date === m.closing ? ' · 주택 잔금일' : ''}</span>
       ${day.balance === null ? pill('처리 내역') : amount(day.balance,true)}</summary>${list([...(day.balance === null ? [] : [['누적 가용자금',day.cumulativeFunding],['예상 잔액',day.balance]]),['수령 예정',day.incoming],['지급 예정',day.outgoing],
         ['실제 수령',sum(day.records.filter(row => row.direction === 'in'),row => row.amount)],['실제 지급',sum(day.records.filter(row => row.direction === 'out'),row => row.amount)]])}
-      ${eventList(day.entries)}${day.records.length ? '<h3>완료 내역</h3>'+eventList(day.records) : ''}</details>`).join('')}</div>` : '<p>날짜가 지정된 내역이 없습니다.</p>') +
-    panel('일정 미정',eventList(m.events.filter(row => !row.date)) + (undatedActual.length ?
+      ${eventList(day.entries,true)}${day.records.length ? '<h3>완료 내역</h3>'+eventList(day.records) : ''}</details>`).join('')}</div>` : '<p>날짜가 지정된 내역이 없습니다.</p>') +
+    panel('일정 미정',eventList(m.events.filter(row => !row.date),true) + (undatedActual.length ?
       '<h3>처리일 미입력 완료 내역</h3>'+eventList(undatedActual) : '')));
 }
 
 function loan() {
   const s = current();
   const m = project(plan,s);
-  const quote = s.loan ? simulate(s.loan) : null;
+  const terms = s.loan ? {...s.loan,bank:{...s.loan.bank,amount:m.bank},company:{...s.loan.company,amount:m.company}} : null;
+  const quote = terms && terms.company.lumpAmount <= m.company ? simulate(terms) : null;
   return heading('대출 계산기',scenarioSelect()) + live('loan-metrics', `<div class="asset-kpis">
-    ${card('필요 신규 대출 · 예비비 미포함',m.needed)}${card('필요 신규 대출 · 예비비 포함',m.neededWithReserve)}${card('연동 대출',m.loan)}
-    ${card('예비비 확보 후 잔액',m.afterReserve,'',true)}</div>`) +
-    panel('조달 계획',edit('scenario',s.id,date('은행 대출 실행일','bankLoanDate',s.bankLoanDate ?? s.loanDate)+date('회사 대출 실행일','companyLoanDate',s.companyLoanDate ?? s.loanDate))+
-    (quote ? `<p>${esc(s.loan.name)} · 첫 달 정기 납입 ${won(quote.phases.initial.regular)}</p>${button('연동 해제','unlink')}` : '<p>연동된 대출안이 없습니다.</p>')+
+    ${card('필요 신규 대출 · 예비비 미포함',m.needed)}${card('필요 신규 대출 · 예비비 포함',m.neededWithReserve)}
+    ${card('예상 최종 잔여자금',m.balance,'',true)}${card('예비비 확보 후 잔액',m.afterReserve,'',true)}</div><p>추가 필요 대출 (예비비 포함) ${amount(left(m.neededWithReserve,m.loan))} · 적용한 대출 합계 ${amount(m.loan)}</p>`) +
+    panel('조달 계획',edit('scenario',s.id,money('은행 대출금','bankPrincipal',m.bank)+money('회사 대출금','companyPrincipal',m.company)+
+      date('은행 대출 실행일','bankLoanDate',s.bankLoanDate ?? s.loanDate)+date('회사 대출 실행일','companyLoanDate',s.companyLoanDate ?? s.loanDate))+
+    live('loan-quote',quote ? `<p>${esc(s.loan.name)} · 조정한 원금 기준 첫 달 납입 ${won(quote.phases.initial?.regular ?? 0)}</p>` :
+      terms ? '<p class="asset-notice">회사 대출금이 연동된 목돈 상환액보다 작습니다. 월 납입 계산을 보류합니다.</p>' : '<p>연동된 상세 상환 조건이 없습니다.</p>')+
+    (s.loan ? button('연동 해제','unlink') : '')+
     (draftLoan ? button('가져온 대출안 적용','link') : '')+
     (demo ? button('예시 대출안 적용','demo-loan') : '<p><a href="./index.html">기존 대출 계산기 열기</a></p>'));
 }
@@ -342,6 +362,7 @@ function updateInput(event) {
   formatMoneyInput(event);
   let value = input.value;
   if (input.matches('[data-money]')) {
+    input.toggleAttribute('data-long',input.value.length >= 15);
     const raw = value.normalize('NFKC').replace(/[,\s]/g,'');
     if (!/^\d*$/.test(raw) || Number(raw) > 1000000000000) input.setCustomValidity('0원 이상 1조원 이하의 숫자를 입력하세요.');
     value = raw !== '' ? Number(raw) : input.hasAttribute('data-optional') ? null : 0;
@@ -436,11 +457,15 @@ function actions(action,id) {
   } else if (action === 'add-installment') {
     plan.expenses.find(row => row.id === id).installments.push({...fresh,label:'계약금',amount:0,paid:0,date:'',actualDate:''});
     return id;
-  } else if (action === 'finish-installment') {
-    const {parent,item} = installTarget(id);
-    item.paid = item.amount;
-    item.actualDate ||= todaySeoul();
-    return parent.id;
+  } else if (action === 'finish-installment' || action === 'complete-event') {
+    const [kind,...parts] = action === 'finish-installment' ? ['installment',...id.split('/')] : id.split('/');
+    const entityId = parts.join('/');
+    const event = project(plan,current()).events.find(row => row.reference?.kind === kind && row.reference.id === entityId);
+    if (!event || !confirm(`${won(event.amount)}을 ${event.direction === 'in' ? '수령' : '지급'} 완료로 기록할까요?`)) return false;
+    const row = target(kind,entityId);
+    row.paid += event.amount;
+    row.actualDate ||= todaySeoul();
+    return kind === 'installment' ? parts[0] : entityId;
   } else if (action === 'delete-installment') {
     const {parent,item} = installTarget(id);
     parent.installments = parent.installments.filter(row => row.id !== item.id);
@@ -452,6 +477,8 @@ function actions(action,id) {
   } else if (action === 'unlink') current().loan = null;
   else if (action === 'link' && draftLoan) {
     current().loan = draftLoan;
+    delete current().bankPrincipal;
+    delete current().companyPrincipal;
     draftLoan = null;
     sessionStorage.removeItem('asset-funding-draft');
   } else if (action === 'demo-loan') {
@@ -462,7 +489,7 @@ function actions(action,id) {
 
 $('asset-app').addEventListener('click',event => {
   const control = event.target.closest('[data-action]');
-  if (!control || !ready) return;
+  if (!control || !ready || restoring) return;
   const {action,key} = control.dataset;
   if (invalid) {
     page.querySelector('[data-edit] input:invalid')?.reportValidity();
@@ -481,6 +508,7 @@ $('asset-app').addEventListener('click',event => {
   }
   if (action.startsWith('delete-') && !confirm('이 항목을 삭제할까요?')) return;
   const reopen = actions(action,key);
+  if (reopen === false) return;
   render(reopen);
   changed();
 });
@@ -559,7 +587,12 @@ function reconcile(next) {
 }
 
 async function read() {
-  const {data,error} = await db.from('household_asset_plan').select('plan, revision').eq('id',1).maybeSingle();
+  const {data,error,status: httpStatus} = await db.from('household_asset_plan').select('plan, revision').eq('id',1).maybeSingle();
+  if (httpStatus === 401 || httpStatus === 403 || (!data && !error)) {
+    const denied = new Error('Plan access denied');
+    denied.name = 'PlanAccessDenied';
+    throw denied;
+  }
   if (error || !data) throw Error('Read failed');
   return {plan:normalizePlan(data.plan),revision:data.revision};
 }
@@ -569,6 +602,88 @@ async function write(submitted, revision) {
     .eq('id',1).eq('revision',revision).select('revision').maybeSingle();
   if (error) throw Error('Write failed');
   return data?.revision ?? null;
+}
+
+function addBackupControls() {
+  const controls = document.createElement('div');
+  controls.className = 'asset-tools asset-backup-controls';
+  controls.innerHTML = '<button type="button">전체 백업</button><button type="button">백업 복원</button><input type="file" accept=".json,application/json" hidden>';
+  const [download, restore, input] = controls.children;
+  download.onclick = () => {
+    if (invalid || restoring) return;
+    const calculator = {};
+    if (!demo) {
+      try {
+        calculator.list = JSON.parse(localStorage.getItem(loanStorageKeys[0]));
+        calculator.sets = JSON.parse(localStorage.getItem(loanStorageKeys[1]));
+      } catch {}
+    }
+    const contents = encodeAssetBackup(plan,demo,calculator);
+    const url = URL.createObjectURL(new Blob([contents],{type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `asset-${demo ? 'review' : 'family'}-${todaySeoul()}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  };
+  restore.onclick = () => {
+    if (invalid || restoring) return;
+    if (saver?.isPending()) {
+      alert('현재 변경사항을 저장하거나 충돌을 해결한 뒤 복원하세요.');
+      return;
+    }
+    input.click();
+  };
+  input.onchange = async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file || invalid || restoring || saver?.isPending()) return;
+    let backup;
+    try {
+      if (file.size > 5_000_000) throw Error('Size');
+      backup = decodeAssetBackup(await file.text(),demo);
+    } catch {
+      alert('백업 파일이 손상되었거나 현재 화면과 다른 모드의 파일입니다.');
+      return;
+    }
+    if (invalid || saver?.isPending() || restoring) return;
+    if (!confirm(demo ? '현재 가상 데이터를 백업으로 교체할까요?' :
+      '공유 자산계획 전체와 파일에 담긴 이 기기의 대출 계산기 설정을 백업 값으로 교체할까요?')) return;
+    if (demo) {
+      reconcile(backup.plan);
+      changed();
+      return;
+    }
+    restoring = true;
+    page.inert = true;
+    status.textContent = '백업 복원 중…';
+    try {
+      const revision = await write(backup.plan,saver.base().revision);
+      if (revision === null) {
+        status.textContent = '다른 기기에서 먼저 저장했습니다. 새로고침 후 백업을 다시 선택하세요.';
+        return;
+      }
+      saver.setBase(backup.plan,revision);
+      reconcile(backup.plan);
+      report('saved');
+      status.textContent = '공유 자산계획 복원 완료';
+      if (backup.calculator) {
+        try {
+          for (const [index,key] of ['list','sets'].entries()) {
+            if (!(key in backup.calculator)) continue;
+            if (backup.calculator[key] === null) localStorage.removeItem(loanStorageKeys[index]);
+            else localStorage.setItem(loanStorageKeys[index],JSON.stringify(backup.calculator[key]));
+          }
+        } catch { status.textContent = '자산계획 복원 완료 · 이 기기의 대출 계산기 저장 실패'; }
+      }
+    } catch {
+      status.textContent = '복원 응답을 확인하지 못했습니다. 새로고침 후 현재 계획을 확인하세요.';
+    } finally {
+      page.inert = false;
+      restoring = false;
+    }
+  };
+  $('asset-account').append(controls);
 }
 
 function startDemo(sample) {
@@ -595,6 +710,7 @@ function startDemo(sample) {
     render();
   };
   $('asset-account').append(reset);
+  addBackupControls();
   $('asset-version').hidden = false;
   ready = true;
   $('asset-app').hidden = false;
@@ -648,6 +764,7 @@ async function start() {
   const logout = document.createElement('button');
   logout.textContent = '로그아웃';
   logout.onclick = async () => {
+    if (restoring) return;
     if (saver.isPending() || invalid) {
       if (!confirm('공유 저장되지 않은 입력이 있습니다. 버리고 로그아웃할까요?')) return;
     }
@@ -668,7 +785,12 @@ async function start() {
       plan = remote.plan;
       status.textContent = '공유 계획 불러옴';
     }
-  } catch {
+  } catch (error) {
+    if (error.name === 'PlanAccessDenied') {
+      clearBackup();
+      status.textContent = '이 계정에는 가족 자산 계획 접근 권한이 없습니다.';
+      return;
+    }
     if (!backup?.base?.plan || !backup.plan) {
       status.textContent = '공유 계획을 불러올 수 없습니다.';
       $('asset-retry').hidden = false;
@@ -679,12 +801,13 @@ async function start() {
     saver.change();
   }
   ready = true;
+  addBackupControls();
   render();
 }
 
 window.addEventListener('beforeunload',event => {
-  if (saver?.isPending() || invalid) {
-    localBackup();
+  if (saver?.isPending() || invalid || restoring) {
+    if (saver?.isPending()) localBackup();
     event.preventDefault();
     event.returnValue = '';
   }

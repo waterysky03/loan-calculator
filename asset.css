@@ -152,7 +152,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 @media(max-width:1180px){
   .asset-priority{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:940px){
+@media(max-width:1100px){
   .asset-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .asset-table,.asset-table tbody{display:block}
   .asset-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;border-bottom:1px solid var(--line);padding:9px 0}
@@ -171,4 +171,24 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
   .asset-priority .asset-kpi{padding:12px}
   .asset-priority .asset-amount{font-size:clamp(21px,6vw,31px)}
   .asset-priority .wide-amount{grid-column:auto}
+}
+
+.asset-conservative{margin-bottom:14px}
+.asset-conservative p{margin:3px 0 0}
+.asset-backup-controls{margin:0}
+.asset-backup-controls button{min-height:36px}
+.asset-schedule li:has(button){flex-wrap:wrap}
+.asset-schedule li>button{margin-left:auto}
+@media(min-width:941px) and (max-width:1100px){
+  .asset-table.asset-input-table{table-layout:auto}
+}
+@media(max-width:480px){
+  .asset-account{justify-content:flex-start}
+  .asset-backup-controls button{font-size:13px}
+}
+@media(min-width:1101px){
+  .asset-table input[data-long]{font-size:11px;padding-inline:3px}
+}
+@media(max-width:480px){
+  .asset-input-table tr:has(input[data-long]){grid-template-columns:1fr}
 }
