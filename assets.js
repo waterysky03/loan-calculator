@@ -191,6 +191,9 @@ function property() {
       edit('property','',money('매수 계약금액','purchase',p.purchase))+
       `<div class="asset-rows">${rows('매수').map(paymentEditor).join('')}</div>${button('지급 일정 추가','add-payment','매수')}`)}
     </div>` + panel('매수 거래 부대비용',
+    '<p class="asset-muted">품목명과 금액은 표에서 바로 수정할 수 있으며 자동 저장됩니다. 지급일·분할 지급에서 지급 일정과 추가 정보를 편집하세요. 삭제하면 해당 항목의 분할 지급도 함께 삭제됩니다.</p>' +
+    '<p class="asset-muted">예상 비용은 확정 계약 → 최신 견적 → 매수가 대비 비율 또는 품목 예산 순으로 적용합니다. 기지급액과 남은 분할 지급의 합계보다 작아지지 않습니다. 총액에서 지급액을 뺀 미지급액이 자금계획에 반영됩니다.</p>' +
+    live('trade-totals',list([['총 매수 거래부대비용',tradeCosts.estimated],['총 지급액',tradeCosts.paid],['미지급액',tradeCosts.unpaid,undefined,'total']])) +
     expenseTable(plan.expenses.filter(row => row.category === '거래비용')) + button('거래 부대비용 추가','add-expense','거래비용')) +
     panel('보유 현금에 포함된 매도대금',live('sale-overlap',`<p>매도 순대금 ${amount(m.saleNet)} − 이미 사용한 매도대금 ${amount(p.saleConsumed)} = 향후 포함 매도 가용자금 ${amount(m.saleAvailable)}.</p>
     <p>보유 현금은 이미 지급한 비용을 뺀 현재 잔액을 입력하세요. 그 잔액에 매도 가용자금이 포함돼 있으면 현금자산 표의 ‘중복 제외 금액’에 해당 금액을 기록하고 상세에서 매도대금 몫을 표시하세요. 현재 표시된 매도대금 중복액은 ${amount(cashOverlap)}입니다.</p>
@@ -255,7 +258,7 @@ function expenseTable(items) {
       ${[['품목 예산','budget'],['최신 견적','forecast'],['확정 계약','contract'],['별도 기지급','paid']]
         .map(([label,key]) => cell(cellMoney(label,key,row[key],['forecast','contract'].includes(key)),label,'expense',row.id)).join('')}
       ${cell(live('paid-'+row.id,amount(paid)),'총 지급')}${cell(live('unpaid-'+row.id,amount(expected-paid)),'미지급')}
-      ${cell(detailButton(row.id),'상세')}</tr>
+      ${cell(button('지급일·분할 지급', 'detail', row.id, 'text-button') + button('항목 삭제','delete-expense',row.id,'danger'),'상세')}</tr>
       ${detailsRow(expenseHead.length,row.id,
         edit('expense',row.id,text('업체','vendor',row.vendor)+select('비용 분류','category',row.category,categories)+
           (row.category === '거래비용' ? '' : select('합산할 예산','budgetGroup',row.budgetGroup,[['','비용 분류와 동일'],...budgetCategories]))+
@@ -263,7 +266,7 @@ function expenseTable(items) {
           select('상태','status',row.status,progressStates)+dueChoice(row)+date('미지급 잔액 예정일','date',row.date)+date('별도 지급일','actualDate',row.actualDate))+
         '<p class="asset-muted">별도 기지급에는 아래 분할 지급을 포함하지 않습니다.</p><h3>분할 지급</h3>'+
         row.installments.map(item => installmentEditor(row,item)).join('')+
-        `<div class="asset-tools">${button('지급 건 추가','add-installment',row.id)}${button('비용 삭제','delete-expense',row.id,'danger')}</div>`)}`;
+        `<div class="asset-tools">${button('지급 건 추가','add-installment',row.id)}</div>`)}`;
   }).join(''),'asset-input-table');
 }
 
@@ -491,6 +494,23 @@ $('asset-app').addEventListener('click',event => {
   const control = event.target.closest('[data-action]');
   if (!control || !ready || restoring) return;
   const {action,key} = control.dataset;
+  // Invalid values in the deleted expense (including its installments) must not
+  // trap the user. Keep other invalid rows intact instead of rerendering them.
+  if (action === 'delete-expense') {
+    const otherInvalid = [...page.querySelectorAll('[data-edit] input:invalid')].find(input => {
+      const owner = input.closest('[data-edit]');
+      return !((owner.dataset.edit === 'expense' && owner.dataset.id === key) ||
+        (owner.dataset.edit === 'installment' && owner.dataset.id.split('/')[0] === key));
+    });
+    if (otherInvalid) { otherInvalid.reportValidity(); return; }
+    const row = plan.expenses.find(item => item.id === key);
+    if (!row || !confirm(`‘${row.label}’ 항목을 삭제할까요? 분할 지급 내역도 함께 삭제됩니다.`)) return;
+    actions(action,key);
+    invalid = false;
+    render();
+    changed();
+    return;
+  }
   if (invalid) {
     page.querySelector('[data-edit] input:invalid')?.reportValidity();
     return;
