@@ -116,4 +116,3 @@ with sync_playwright() as p:
     assert a.evaluate("sessionStorage.getItem('asset-unsaved-v2-member1')") is None
     assert a.get_by_role('heading',name='종합 자금계획').count()==0
 print('Two isolated browser sessions: save/load, merge, conflict, network recovery, restore CAS and revoked-access cache denial passed')
-
