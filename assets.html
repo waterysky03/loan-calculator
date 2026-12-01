@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>우리집 자산관리</title>
+<link rel="stylesheet" href="./asset.css">
+</head>
+<body>
+<main class="asset-shell">
+  <section id="asset-login" class="asset-card asset-login" hidden>
+    <h1>우리집 자산관리</h1>
+    <p>가족 계정으로 로그인하세요.</p>
+    <form id="asset-login-form" class="asset-fields">
+      <label>이메일<input type="email" name="email" autocomplete="username" required></label>
+      <label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="primary">로그인</button>
+    </form>
+    <p id="asset-login-status" role="status"></p>
+  </section>
+  <div id="asset-app" hidden>
+    <header class="asset-top"><strong>우리집 자산관리 <span id="asset-version" class="asset-badge" hidden>검토판 v3</span></strong>
+      <div class="asset-account"><small id="asset-status" role="status"></small><div id="asset-account"></div></div>
+    </header>
+    <nav class="asset-tabs" aria-label="자산관리 메뉴" id="asset-tabs"></nav>
+    <div class="asset-savebar" id="asset-savebar">
+      <button id="asset-retry" hidden>다시 시도</button>
+      <div id="asset-resolve" hidden>
+        <span id="asset-conflicts"></span>
+        <button id="asset-keep-local">내 입력 사용</button>
+        <button id="asset-keep-remote">공유 저장값 사용</button>
+      </div>
+    </div>
+    <div id="asset-page"></div>
+  </div>
+  <noscript>자산관리를 사용하려면 JavaScript를 켜 주세요.</noscript>
+</main>
+<script type="module" src="./assets.js"></script>
+</body>
+</html>
