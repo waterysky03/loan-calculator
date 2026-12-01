@@ -64,10 +64,12 @@ export function expensePaid(row) {
 
 export const expenseProjected = (row, purchase) => Math.max(expenseTotal(row, purchase), expensePaid(row) + sum(row.installments, i => left(i.amount, i.paid)));
 
-const groupOf = row => row.category === '거래비용' ? row.category : row.budgetGroup || row.category;
+export const groupOf = row => row.category === '거래비용' ? row.category : row.budgetGroup || row.category;
 export function budgetSummary(plan, category) {
-  const items = plan.expenses.filter(row => row.category !== '예비비' && groupOf(row) === category);
-  const budget = plan.categoryBudgets[category] ?? sum(items, row => row.budget);
+  const groups = category === '가전·가구' ? ['가전', '가구'] : [category];
+  const items = plan.expenses.filter(row => row.category !== '예비비' && groups.includes(groupOf(row)));
+  const budget = plan.categoryBudgets[category] ?? sum(groups, group =>
+    plan.categoryBudgets[group] ?? sum(items.filter(row => groupOf(row) === group), row => row.budget));
   const estimated = sum(items, row => expenseProjected(row, plan.property.purchase));
   const paid = sum(items, expensePaid);
   return {budget, estimated, paid, unpaid: estimated - paid,
@@ -76,7 +78,9 @@ export function budgetSummary(plan, category) {
 
 export function assetFunding(asset, use) {
   const current = asset.source === '보유 현금' ? asset.value : asset.actual;
-  const future = asset.source === '보유 현금' ? 0 : left(asset.forecast, asset.actual);
+  const outstanding = left(asset.forecast, asset.actual);
+  const future = asset.source === '보유 현금' ? 0 :
+    asset.source === '현금화' ? Math.min(asset.value, outstanding) : outstanding;
   const availableNow = left(current, asset.overlap);
   const availableLater = left(future, left(asset.overlap, current));
   const available = availableNow + availableLater;
@@ -86,12 +90,28 @@ export function assetFunding(asset, use) {
     date: use?.legacyDate ?? asset.date};
 }
 
+export function cashSummary(plan, scenario, closing, today = todaySeoul()) {
+  const owned = plan.assets.filter(asset => ['보유 현금', '현금화'].includes(asset.source));
+  const measured = owned.map(asset => {
+    const funds = assetFunding(asset, scenario.uses[asset.id]);
+    const value = asset.source === '보유 현금' ? asset.value : asset.value + asset.actual;
+    return {asset, funds, value};
+  });
+  return {
+    owned: sum(owned, row => row.value),
+    selected: sum(measured, ({funds}) => funds.now + funds.future),
+    unused: sum(measured, ({asset, funds, value}) => left(value, asset.overlap + funds.now + funds.future)),
+    byClosing: closing && closing >= today ? sum(measured, ({funds}) =>
+      funds.now + (funds.date && funds.date <= closing ? funds.future : 0)) : null
+  };
+}
+
 export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()) {
   const p = plan.property;
   const events = [];
   const historical = [];
-  const add = (date, label, amount, direction) => {
-    if (amount > 0) events.push({date, label, amount, direction});
+  const add = (date, label, amount, direction, closingDue = false) => {
+    if (amount > 0) events.push({date, label, amount, direction, closingDue});
   };
   const record = (date, label, amount, direction) => {
     if (amount > 0) historical.push({date, label, amount, direction});
@@ -113,17 +133,17 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
   }
   add('', '매도대금 중 일정 미정', saleRoom, 'in');
   for (const row of purchases) {
-    add(row.date, row.stage + ' · ' + row.label, left(row.amount, row.paid), 'out');
+    add(row.date, row.stage + ' · ' + row.label, left(row.amount, row.paid), 'out', true);
     record(row.actualDate, row.stage + ' · ' + row.label, row.paid, 'out');
   }
-  add('', '매수대금 중 일정 미정', left(buyTotal, buysScheduled), 'out');
+  add('', '매수대금 중 일정 미정', left(buyTotal, buysScheduled), 'out', true);
 
   const deductions = [['기존 대출 상환', p.debt, p.debtPaid], ['매도 중개수수료', p.saleFee, p.saleFeePaid],
     ['기타 매도 차감', p.saleOther, p.saleOtherPaid]];
   const saleCosts = sum(deductions, ([, total, paid]) => Math.max(total, paid));
   const saleCostsPaid = sum(deductions, ([,, paid]) => paid);
   for (const [name, total, paid] of deductions) {
-    add(p.settlementDate, name, left(total, paid), 'out');
+    add(p.settlementDate, name, left(total, paid), 'out', true);
     record('', name, paid, 'out');
   }
   add(p.refundDate, '관리비 등 환급', left(p.refund, p.refundPaid), 'in');
@@ -147,8 +167,8 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
   const bank = scenario.loan?.bank.amount ?? 0;
   const company = scenario.loan?.company.amount ?? 0;
   const loan = bank + company;
-  add(scenario.loanDate, '은행 대출', bank, 'in');
-  add(scenario.loanDate, '회사 대출', company, 'in');
+  add(scenario.bankLoanDate ?? scenario.loanDate, '은행 대출', bank, 'in');
+  add(scenario.companyLoanDate ?? scenario.loanDate, '회사 대출', company, 'in');
 
   const uses = Object.fromEntries(categories.map(category => [category, 0]));
   let paidExpenses = 0;
@@ -159,10 +179,10 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
     uses[row.category] += total - paid;
     record(row.actualDate, row.label, row.paid, 'out');
     for (const item of row.installments) {
-      add(item.date, row.label + ' · ' + item.label, left(item.amount, item.paid), 'out');
+      add(item.date, row.label + ' · ' + item.label, left(item.amount, item.paid), 'out', (item.closingDue || row.closingDue) === '예');
       record(item.actualDate, row.label + ' · ' + item.label, item.paid, 'out');
     }
-    add(row.date, row.label, left(total - paid, sum(row.installments, i => left(i.amount, i.paid))), 'out');
+    add(row.date, row.label, left(total - paid, sum(row.installments, i => left(i.amount, i.paid))), 'out', row.closingDue === '예');
   }
   const buyRemaining = buyTotal - paidPurchase;
   const remaining = buyRemaining + sum(Object.values(uses), value => value);
@@ -189,12 +209,37 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
   const unknownIn = sum(events.filter(row => !row.date && row.direction === 'in'), row => row.amount);
   const unknownOut = sum(events.filter(row => !row.date && row.direction === 'out'), row => row.amount);
   const closingBalance = closing && closing >= today ? (days.filter(day => day.date <= closing).at(-1)?.balance ?? opening) : null;
+  const unknownClosingOut = sum(events.filter(row => !row.date && row.direction === 'out' && row.closingDue), row => row.amount);
+  const critical = [];
+  if (closingBalance !== null) {
+    if (closingBalance < 0) critical.push('잔금일 기준 ' + won(-closingBalance) + ' 부족합니다.');
+    if (unknownClosingOut) critical.push('잔금일까지 필요한 지급 ' + won(unknownClosingOut) + '의 날짜가 미정입니다. 현재 잔금일 계산은 불완전합니다.');
+    if (unknownOut > unknownClosingOut) critical.push('지급일 미정 ' + won(unknownOut - unknownClosingOut) + '은 잔금일 계산에서 빠졌습니다. 잔금일 전 지급 여부를 확인하세요.');
+    if (unknownIn) critical.push('수령일 미정 ' + won(unknownIn) + '은 잔금일 가용자금에서 제외했습니다.');
+    if (events.some(row => row.closingDue && row.date > closing)) critical.push('잔금일까지 필요하다고 지정한 지급의 예정일이 잔금일보다 늦습니다.');
+  }
+  if (!closing && (buyRemaining || unknownClosingOut)) critical.push('매수 잔금일이 미등록 상태라 잔금일까지 필요한 자금을 확인할 수 없습니다.');
+  if (afterReserve < 0) critical.push('목표 예비비까지 확보하려면 ' + won(-afterReserve) + '이 더 필요합니다.');
+  if (p.saleConsumed > paidSales) critical.push('이미 사용한 매도대금이 실수령 기록보다 많습니다.');
+  if (plan.assets.some(row => row.source === '현금화' && left(row.forecast, row.actual) > row.value)) {
+    critical.push('남은 현금화 목표액이 현재 평가액을 넘는 자산이 있습니다. 확보자금에는 평가액 한도까지만 반영했습니다.');
+  }
+  if (plan.assets.some(row => row.source === '현금화' && row.forecast > 0 && row.actual > row.forecast)) {
+    critical.push('이미 현금화한 금액이 목표액을 넘는 자산이 있습니다. 실제 금액이 우선 적용됩니다.');
+  }
+  const cashAssets = plan.assets.filter(row => row.source === '보유 현금');
+  if (cashAssets.some(row => row.overlap > row.value || (row.saleOverlap ?? 0) > row.overlap) ||
+      sum(cashAssets, row => row.saleOverlap ?? 0) > Math.max(0, openingSale)) {
+    critical.push('보유 현금의 매도대금 중복액이 계좌 잔액·전체 중복액 또는 현재 매도 가용자금과 맞지 않습니다.');
+  }
+  if (p.saleConsumed > paidPurchase + paidExpenses && p.saleConsumed > 0) {
+    critical.push('사용한 매도대금이 기록된 매수·비용 실지급액보다 큽니다. 외부 사용분인지 확인하세요.');
+  }
   const warnings = [];
   if (paidSales > saleTotal) warnings.push('기록된 매도 실수령액이 계약금액을 넘습니다. 가용액은 계약금액을 한도로 계산합니다.');
   if (p.sale && p.sale !== salesScheduled) warnings.push('매도 계약금액과 수령 일정 합계가 다릅니다. 일정 미배정분이나 중복 입력을 확인하세요.');
   if (p.purchase && p.purchase !== buysScheduled) warnings.push('매수 계약금액과 지급 일정 합계가 다릅니다. 일정 미배정분이나 중복 입력을 확인하세요.');
   if (events.some(row => row.date && row.date < today)) warnings.push('기한이 지난 미처리 일정이 있습니다. 지급·수령 여부와 날짜를 확인하세요.');
-  if (p.saleConsumed > paidSales) warnings.push('이미 사용한 매도대금이 기록된 실수령액보다 많습니다.');
   if (unknownIn || unknownOut) warnings.push('일정 미정 금액은 최종 결산에 반영되며, 잔금일 판단에는 포함되지 않습니다.');
   if (plan.expenses.some(row => sum(row.installments, i => Math.max(i.amount, i.paid)) + row.paid > expenseTotal(row,p.purchase))) {
     warnings.push('분할 지급 합계가 계약·견적·품목 예산을 넘는 항목이 있습니다. 기존 지급액과 중복 입력했는지 확인하세요.');
@@ -205,7 +250,7 @@ export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()
   const through = cutoff.toISOString().slice(0, 10);
   return {paidSales, paidPurchase, saleNet, saleAvailable, saleCosts, saleCostsPaid, saleRefund, openingSale, funding,
     cash, bank, company, loan, totalFunding, uses, paidExpenses, remaining, buyRemaining, balance, target, afterReserve,
-    needed: left(remaining, saleAvailable + cash), cashNeeded: Math.max(0, -afterReserve), potential,
-    closing, closingBalance, opening, days, events, historical, unknownIn, unknownOut, warnings,
+    needed: left(remaining, saleAvailable + cash), neededWithReserve: left(remaining + target, saleAvailable + cash), cashNeeded: Math.max(0, -afterReserve), potential,
+    closing, closingBalance, opening, days, events, historical, unknownIn, unknownOut, unknownClosingOut, critical, warnings,
     upcoming: events.filter(row => row.date >= today && row.date <= through).sort((a,b) => a.date.localeCompare(b.date))};
 }

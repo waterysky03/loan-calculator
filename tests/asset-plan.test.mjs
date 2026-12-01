@@ -163,3 +163,56 @@ test('자동 저장 실패 시 입력을 유지하고, revision 충돌 시 재�
   await saver.resolve(false);
   assert.equal(draft.property.saleFee,30);
 });
+
+test('은행과 회사 대출을 지정일에 따로 반영하고 날짜 미정 필수 비용을 경고한다', () => {
+  const plan = planWithHouse();
+  const s = plan.scenarios[0];
+  s.loan = {bank:{amount:150}, company:{amount:70}};
+  s.loanDate = closing;
+  s.bankLoanDate = future;
+  s.companyLoanDate = afterClosing;
+  plan.expenses = [expense({closingDue:'예'})];
+  plan.reserve = 25;
+  const m = project(plan,s,asOf);
+  assert.equal(m.closingBalance,-145);
+  assert.equal(m.unknownClosingOut,34);
+  assert.equal(m.needed,314);
+  assert.equal(m.neededWithReserve,339);
+  assert.equal(m.days.find(day => day.date === future).incoming,150);
+  assert.equal(m.days.find(day => day.date === afterClosing).incoming,85);
+  assert.ok(m.critical.some(message => message.includes('불완전')));
+  s.companyLoanDate = '';
+  assert.equal(project(plan,s,asOf).unknownIn,70);
+});
+
+test('매도·현금·기지급 금액 중복 경고와 날짜별 합계 대사를 검증한다', () => {
+  const plan = planWithHouse();
+  const s = plan.scenarios[0];
+  plan.assets = [
+    {...asset('bank','보유 현금',150,0,0,60,''),saleOverlap:60},
+    asset('stock','현금화',60,140,30,30,afterClosing)
+  ];
+  for (const a of plan.assets) s.uses[a.id] = {mode:'전액 사용',amount:0};
+  plan.expenses = [expense({paid:5})];
+  const m = project(plan,s,asOf);
+  assert.equal(m.funding['보유 현금'],90);
+  assert.equal(m.funding['현금화'],60);
+  assert.ok(m.critical.some(message => message.includes('매도대금 중복액')));
+  assert.ok(m.critical.some(message => message.includes('평가액 한도')));
+  const datedIn = m.days.reduce((total,day) => total + day.incoming,0);
+  const datedOut = m.days.reduce((total,day) => total + day.outgoing,0);
+  const outstandingSaleCosts = m.saleCosts - m.saleCostsPaid;
+  assert.equal(m.opening + datedIn + m.unknownIn - outstandingSaleCosts,m.totalFunding);
+  assert.equal(datedOut + m.unknownOut - outstandingSaleCosts,m.remaining);
+  assert.equal(m.opening + datedIn + m.unknownIn - datedOut - m.unknownOut,m.balance);
+});
+
+test('가전과 가구 통합 예산은 품목과 배정액을 한 번만 집계한다', () => {
+  const plan = emptyPlan();
+  plan.expenses = [expense({category:'가전',contract:30,paid:10}),expense({category:'가구',contract:20,paid:5})];
+  plan.categoryBudgets = {'가전':32,'가구':28};
+  assert.deepEqual(budgetSummary(plan,'가전·가구'),{budget:60,estimated:50,paid:15,unpaid:35,contracted:50,delta:10});
+  plan.categoryBudgets['가전·가구'] = 48;
+  assert.deepEqual(budgetSummary(plan,'가전·가구'),{budget:48,estimated:50,paid:15,unpaid:35,contracted:50,delta:-2});
+  assert.equal(project(plan,undefined,asOf).remaining,35);
+});

@@ -1,4 +1,4 @@
-import {emptyPlan, normalizePlan, project, budgetSummary, expenseProjected, expensePaid, assetFunding,
+import {emptyPlan, normalizePlan, project, budgetSummary, groupOf, cashSummary, expenseProjected, expensePaid, assetFunding,
   newId, newScenario, stages, categories, assetTypes, assetSources, progressStates, won, sum, left, todaySeoul} from './asset-model.js';
 import {formatMoneyInput} from './money-input.js';
 import {createAutoSave} from './asset-save.js';
@@ -11,6 +11,10 @@ const params = new URLSearchParams(location.search);
 const demo = params.has('demo');
 const tabs = ['대시보드', '부동산', '현금자산', '이사·인테리어 예산', '지급 일정', '대출 계산기'];
 const budgetCategories = categories.filter(name => name !== '거래비용');
+const budgetGroups = () => plan.categoryBudgets['가전·가구'] == null ? budgetCategories : ['인테리어','가전·가구','이사','기타'];
+const matchesGroup = (row, group) => group === '가전·가구' ? ['가전','가구'].includes(groupOf(row)) : groupOf(row) === group;
+const demoStorageKey = 'household-asset-review-v3';
+let demoSeed;
 const modes = ['전액 사용', '일부 사용', '미사용'];
 let plan = emptyPlan();
 let active;
@@ -50,17 +54,33 @@ const scenarioSelect = () => select('자금조달 시나리오', 'active', curre
 const heading = (title, control = '') => `<header class="asset-page-head asset-flex"><h1>${title}</h1>${control}</header>`;
 
 const pct = value => new Intl.NumberFormat('ko-KR', {maximumFractionDigits: 0}).format(value) + '%';
-function budgetCells(category) {
-  const b = budgetSummary(plan, category);
-  return `<div class="asset-budget-group"><h3>${category}</h3>
-    ${list([['배정 예산', b.budget], ['예상 총비용', b.estimated], ['확정 계약금액', b.contracted],
-      ['실제 지급액', b.paid], ['미지급금', b.unpaid], [b.delta < 0 ? '예산 초과액' : '예산 잔여액', Math.abs(b.delta), undefined, b.delta < 0 ? 'over' : '']])}
-    ${[['예상 소진율', b.estimated, b.budget, ''], ['실제 지급률', b.paid, b.estimated, 'paid']]
-      .filter(([, , denominator]) => denominator > 0).map(([name, value, denominator, kind]) => {
-        const percent = value / denominator * 100;
-        return `<div class="asset-meter ${kind}"><span>${name}</span><strong>${pct(percent)}</strong>
-        <progress max="100" value="${Math.min(percent, 100)}" aria-label="${name} ${pct(percent)}"></progress></div>`;
-      }).join('')}</div>`;
+const table = (columns, body, extra = '') => `<table class="asset-table ${extra}"><thead><tr>${columns.map(column =>
+  `<th scope="col">${column}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+const cell = (content, label, editKind, id) => `<td data-column="${label}" ${editKind ? `data-edit="${editKind}" data-id="${esc(id)}"` : ''}>${content}</td>`;
+const detailsRow = (columns, id, content) => `<tr class="asset-detail-row"><td colspan="${columns}"><details data-open="${esc(id)}">
+  <summary>상세 정보 접기</summary>${content}</details></td></tr>`;
+const detailButton = id => button('상세 편집', 'detail', id, 'text-button');
+const cellMoney = (name, key, value, optional = false) => money('<span class="sr-only">'+name+'</span>',key,value,optional);
+const cellDate = (name, key, value) => date('<span class="sr-only">'+name+'</span>',key,value);
+const summaryValues = sumRow => [sumRow.budget,sumRow.estimated,sumRow.paid,sumRow.unpaid,sumRow.delta]
+  .map((value,i) => cell(amount(value, i === 4),['배정 예산','예상 총비용','실제 지급액','미지급액','예산 차액'][i])).join('');
+const progress = (value, total, label) => total > 0 ?
+  `<span class="table-progress"><progress max="100" value="${Math.min(100,value/total*100)}" aria-label="${label}"></progress>${pct(value/total*100)}</span>` : '—';
+
+function budgetTotals(groups) {
+  const blocks = groups.map(group => budgetSummary(plan,group));
+  return Object.fromEntries(['budget','estimated','paid','unpaid','delta'].map(key => [key,sum(blocks,row => row[key])]));
+}
+
+function budgetOverview() {
+  const groups = budgetGroups();
+  return table(['카테고리','배정 예산','예상 총비용','실제 지급액','미지급액','예산 차액','예상 소진율','실제 지급률'],
+    [...groups,'전체 합계'].map(group => {
+      const b = group === '전체 합계' ? budgetTotals(groups) : budgetSummary(plan,group);
+      return `<tr ${group === '전체 합계' ? 'class="asset-total-row"' : ''}><th scope="row">${group}</th>${summaryValues(b)}
+        ${cell(progress(b.estimated,b.budget,'예상 소진율'),'예상 소진율')}
+        ${cell(progress(b.paid,b.estimated,'실제 지급률'),'실제 지급률')}</tr>`;
+    }).join(''),'asset-summary-table');
 }
 
 function eventList(events) {
@@ -91,12 +111,14 @@ function dashboard() {
   const notes = [...m.warnings, ...plan.notes];
   const closingNote = m.closing ? m.closing + (m.closingBalance === null ? ' · 지난 잔금일' : '') + (m.unknownIn || m.unknownOut ? ' · 날짜 확정분 기준' : '') : '부동산 메뉴에서 잔금일 등록';
   return heading('종합 자금계획', scenarioSelect()) + live('dashboard', `
-  <div class="asset-kpis">
+  <div class="asset-kpis asset-priority">
     ${card('예상 최종 잔여자금', m.balance, '모든 예상 비용 지급 후', true)}
-    ${card('목표 예비비', m.target, '지급 예정금액과 별개로 보유')}
     ${card(m.afterReserve < 0 ? '예비비 확보 후 부족액' : '예비비 확보 후 여유자금', m.afterReserve, '', true)}
     ${card('주택 잔금일 예상 잔액', m.closingBalance, closingNote, true)}
   </div>
+  <p class="asset-reserve">목표 예비비 ${amount(m.target)}</p>
+  ${m.critical.length ? `<section class="asset-notice asset-critical" role="status"><h2>지금 확인할 사항</h2><ul>
+    ${m.critical.map(note => `<li>${esc(note)}</li>`).join('')}</ul></section>` : ''}
   <div class="asset-overview">
     ${panel('자금 조달', list([['기존 주택 매도 가용자금', m.saleAvailable, 1], ['현재 보유 현금', m.funding['보유 현금'], 2],
       ['금융자산 현금화', m.funding['현금화'], 2], ['은행 대출', m.bank, 5], ['회사 대출', m.company, 5],
@@ -107,12 +129,12 @@ function dashboard() {
       ['이미 지급한 매수·비용', m.paidPurchase + m.paidExpenses]]))}
   </div>
   <div class="asset-overview">
-    ${panel('추가 조달 판단', list([['선택한 자산 기준 필요 신규 대출', m.needed, 5],
+    ${panel('추가 조달 판단', list([['필요 신규 대출 · 예비비 미포함', m.needed, 5], ['필요 신규 대출 · 예비비 포함', m.neededWithReserve, 5],
       ['연동 대출 이후 추가 필요액 (예비비 포함)', m.cashNeeded, 2], ['선택 가능한 추가 자산', m.potential, 2],
       ...(m.closingBalance === null ? [] : [['주택 잔금일 부족액', Math.max(0,-m.closingBalance), 4]])]))}
     ${panel('향후 30일', eventList(m.upcoming) + button('전체 일정 보기', 'tab', 4, 'text-button'))}
   </div>
-  ${panel('예산 현황', `<div class="asset-grid">${budgetCategories.map(budgetCells).join('')}</div>`)}
+  ${panel('예산 현황', budgetOverview())}
   ${panel('월별 자금 필요액', monthList(m.days))}
   ${notes.length ? `<details class="asset-notice"><summary>확인 필요 ${notes.length}건</summary><ul>${notes.map(note => `<li>${esc(note)}</li>`).join('')}</ul></details>` : ''}`);
 }
@@ -138,91 +160,110 @@ function property() {
   const buyClosing = sum(rows('매수').filter(row => row.stage === '잔금'), row => left(row.amount,row.paid));
   const tradeCosts = budgetSummary(plan,'거래비용');
   const saleDeposit = sum(rows('매도').filter(row => ['가계약금','계약금'].includes(row.stage)), row => row.paid);
+  const cashOverlap = sum(plan.assets.filter(row => row.source === '보유 현금'), row => row.saleOverlap ?? 0);
   const saleUnpaid = sum(m.events.filter(row => row.direction === 'in' && row.label.startsWith('잔금 ·')), row => row.amount);
   return heading('부동산') + `<div class="asset-overview">
-    ${panel('기존 주택 매도', live('sale-summary',list([['계약금 수령액',saleDeposit],['잔금 수령 예정액',saleUnpaid],
+    ${panel('기존 주택 매도', live('sale-summary',list([['매도 계약금액',p.sale],['총 기수령액',m.paidSales],['계약금 수령액',saleDeposit],['잔금 수령 예정액',saleUnpaid],
+      ['매도 거래비용',m.saleCosts-Math.max(p.debt,p.debtPaid)],['기존 대출 상환액',Math.max(p.debt,p.debtPaid)],['환급 총액',m.saleRefund],['이미 사용한 매도대금',p.saleConsumed],
       ['최종 순매도대금',m.saleNet],['현재 사용할 수 있는 매도자금',m.openingSale],['현재 및 향후 매도 가용자금',m.saleAvailable,undefined,'total']])) +
       edit('property','',money('매도 계약금액','sale',p.sale) + money('이미 사용한 매도대금','saleConsumed',p.saleConsumed)) +
       `<details class="asset-editor"><summary>매도 차감 및 환급</summary>
       ${edit('property','',settlement.map(([label,key,actual]) => money(label+' 총액',key,p[key])+money(label+' 실제 금액',actual,p[actual])).join('')+
         date('매도 비용 정산일','settlementDate',p.settlementDate)+date('환급 예정일','refundDate',p.refundDate))}</details>
       <div class="asset-rows">${rows('매도').map(paymentEditor).join('')}</div>${button('수령 일정 추가','add-payment','매도')}`)}
-    ${panel('신규 주택 매수', live('buy-summary',list([['계약금 및 중도금 지급액',buyPaid],['잔금 지급 예정액',buyClosing],
+    ${panel('신규 주택 매수', live('buy-summary',list([['매수 계약금액',p.purchase],['총 기지급액',m.paidPurchase],['계약금 및 중도금 지급액',buyPaid],['잔금 지급 예정액',buyClosing],
       ['예상 거래 부대비용',tradeCosts.estimated],['총 매수 관련 비용',m.buyRemaining + m.paidPurchase + tradeCosts.estimated],['총 매수 관련 미지급 비용',m.buyRemaining+m.uses['거래비용'],undefined,'total']]))+
       edit('property','',money('매수 계약금액','purchase',p.purchase))+
-      `<div class="asset-rows">${rows('매수').map(paymentEditor).join('')}</div>${button('지급 일정 추가','add-payment','매수')}`+
-      expenseTable(plan.expenses.filter(row => row.category === '거래비용'))+
-      button('거래 부대비용 추가','add-expense','거래비용'))}
-    </div>`;
+      `<div class="asset-rows">${rows('매수').map(paymentEditor).join('')}</div>${button('지급 일정 추가','add-payment','매수')}`)}
+    </div>` + panel('매수 거래 부대비용',
+    expenseTable(plan.expenses.filter(row => row.category === '거래비용')) + button('거래 부대비용 추가','add-expense','거래비용')) +
+    panel('보유 현금에 포함된 매도대금',live('sale-overlap',`<p>매도 순대금 ${amount(m.saleNet)} − 이미 사용한 매도대금 ${amount(p.saleConsumed)} = 향후 포함 매도 가용자금 ${amount(m.saleAvailable)}.</p>
+    <p>보유 현금은 이미 지급한 비용을 뺀 현재 잔액을 입력하세요. 그 잔액에 매도 가용자금이 포함돼 있으면 현금자산 표의 ‘중복 제외 금액’에 해당 금액을 기록하고 상세에서 매도대금 몫을 표시하세요. 현재 표시된 매도대금 중복액은 ${amount(cashOverlap)}입니다.</p>
+    <p>이미 사용한 매도대금과 기지급 비용은 각자의 잔액을 맞추는 항목입니다. 같은 지급액을 현재 보유 현금에서 다시 빼지 않습니다.</p>`) + button('현금자산 보기','tab',2));
 }
 
 function cash() {
   const s = current();
-  return heading('현금자산',scenarioSelect()) + `
-  ${panel('시나리오 비교', live('cash-comparison',`<div class="asset-grid">${plan.scenarios.map(item => {
-    const m = project(plan,item);
-    return `<article class="asset-budget-group"><h3>${esc(item.name)}</h3>${list([['가용 현금자산',m.cash],['필요 신규 대출',m.needed],
-      ['예상 잔여자금',m.balance],['예비비 확보 후',m.afterReserve]])}${pill(m.afterReserve < 0 ? '예비비 부족' : '예비비 충족')}</article>`;
-  }).join('')}</div>`) +
-  edit('scenario',s.id,text('시나리오 이름','name',s.name,true)) +
-  `<div class="asset-tools">${button('시나리오 추가','add-scenario')}${button('현재 시나리오 복제','copy-scenario')}
-  ${plan.scenarios.length > 1 ? button('시나리오 삭제','delete-scenario',s.id,'danger') : ''}</div>`)}
-  ${panel('공통 자산 목록', '<p class="asset-muted">다른 계좌나 매도대금에 이미 포함된 금액만 중복 금액으로 입력하세요.</p>' +
-    `<div class="asset-rows">${plan.assets.map(asset => {
-      const use = s.uses[asset.id] ?? {mode:'미사용',amount:0};
-      const funding = assetFunding(asset,use);
-      return `<details data-open="${esc(asset.id)}"><summary>${live('asset-'+asset.id,`<span>${esc(asset.label || '새 자산')} · ${esc(asset.type)}
-      <small>${esc(use.mode)}</small></span>${amount(funding.now+funding.future)}`)}</summary>
-      ${edit('asset',asset.id,text('금융기관·계좌명','label',asset.label,true)+select('자산 종류','type',asset.type,assetTypes)+
-        select('자금 구분','source',asset.source,assetSources)+money('평가액·잔액','value',asset.value)+
-        money('현금화 목표 총액','forecast',asset.forecast)+money('이미 현금화한 금액','actual',asset.actual)+money('다른 자금과 중복되는 금액','overlap',asset.overlap)+
-        date('현금화 예정일','date',asset.date)+date('실제 현금화일','actualDate',asset.actualDate)+text('비고','note',asset.note))}
-      <h3>선택한 시나리오에 사용</h3>
-      ${edit('use',asset.id,select('사용 방식','mode',use.mode,modes)+money('일부 사용 금액','amount',use.amount))}
-      ${button('공통 자산 삭제','delete-asset',asset.id,'danger')}</details>`;
-    }).join('')}</div>` + button('자산 추가','add-asset'))}`;
+  const summary = project(plan,s);
+  const totals = cashSummary(plan,s,summary.closing);
+  const columns = ['자산명','현재 평가액','현금화 목표액','실제 현금화','중복 제외 금액','시나리오 사용금액','현금화 예정일','상세'];
+  const comparison = table(['시나리오','가용 현금자산','필요 신규 대출','예비비 포함 대출','예상 잔여자금','예비비 확보 후'],
+    plan.scenarios.map(item => {
+      const m = project(plan,item);
+      return `<tr ${s.id === item.id ? 'class="asset-selected-row"' : ''}><th scope="row">${esc(item.name)}${s.id === item.id ? ' · 선택됨' : ''}</th>
+        ${[[m.cash,'가용 현금자산'],[m.needed,'필요 신규 대출'],[m.neededWithReserve,'예비비 포함 대출'],[m.balance,'예상 잔여자금'],[m.afterReserve,'예비비 확보 후']]
+          .map(([value,label],i) => cell(amount(value,i>=3),label)).join('')}</tr>`;
+    }).join(''),'asset-summary-table');
+  const rows = plan.assets.map(asset => {
+    const use = s.uses[asset.id] ?? {mode:'미사용',amount:0};
+    const funding = assetFunding(asset,use);
+    return `<tr><th scope="row" data-edit="asset" data-id="${esc(asset.id)}">${text('<span class="sr-only">자산명</span>','label',asset.label,true)}</th>
+      ${[['현재 평가액','value'],['현금화 목표액','forecast'],['실제 현금화','actual'],['중복 제외 금액','overlap']]
+        .map(([label,key]) => cell(cellMoney(label,key,asset[key]),label,'asset',asset.id)).join('')}
+      ${cell(cellMoney('시나리오 사용금액','amount',use.mode === '일부 사용' ? use.amount : funding.now + funding.future) +
+        live('use-'+asset.id,`<small>${esc(use.mode)} · 반영 ${won(funding.now+funding.future)}</small>`),'시나리오 사용금액','use',asset.id)}
+      ${cell(cellDate('현금화 예정일','date',funding.date),'현금화 예정일','asset',asset.id)}
+      ${cell(detailButton(asset.id),'상세')}</tr>
+      ${detailsRow(columns.length,asset.id,
+        edit('asset',asset.id,select('자산 종류','type',asset.type,assetTypes)+select('자금 구분','source',asset.source,assetSources)+
+          date('실제 현금화일','actualDate',asset.actualDate)+text('비고','note',asset.note)+
+          money('중복 제외 금액 중 매도대금','saleOverlap',asset.saleOverlap ?? 0))+
+        '<p class="asset-muted">매도대금 몫은 위 표의 중복 제외 금액에 포함된 금액입니다. 가용액에서 한 번만 차감합니다.</p>'+
+        edit('use',asset.id,select('사용 방식','mode',use.mode,modes))+
+        button('공통 자산 삭제','delete-asset',asset.id,'danger'))}`;
+  }).join('');
+  return heading('현금자산',scenarioSelect())+live('cash-totals',`<div class="asset-kpis">
+    ${card('총 보유자산',totals.owned,'등록 평가 기준')}${card('사용 예정자산',totals.selected,'중복 제외 후 반영액')}
+    ${card('미사용 잔여자산',totals.unused,'평가액에서 중복 및 사용액 차감')}${card('잔금일까지 확보 가능',totals.byClosing,'선택한 자산 중 날짜 확인분')}</div>`) +
+    panel('공통 자산 관리표',table(columns,rows,'asset-input-table')+button('자산 추가','add-asset'))+
+    panel('시나리오 비교',live('cash-comparison',comparison)+edit('scenario',s.id,text('시나리오 이름','name',s.name,true))+
+      `<div class="asset-tools">${button('시나리오 추가','add-scenario')}${button('현재 시나리오 복제','copy-scenario')}
+      ${plan.scenarios.length > 1 ? button('시나리오 삭제','delete-scenario',s.id,'danger') : ''}</div>`);
 }
 
 function installmentEditor(parent, item) {
   const id = parent.id + '/' + item.id;
   return `<div class="asset-installment">
     ${edit('installment',id,text('지급 단계','label',item.label,true)+money('예정 금액','amount',item.amount)+
-      money('실제 지급액','paid',item.paid)+date('예정일','date',item.date)+date('실제 지급일','actualDate',item.actualDate))}
+      money('실제 지급액','paid',item.paid)+date('예정일','date',item.date)+date('실제 지급일','actualDate',item.actualDate)+dueChoice(item))}
     ${item.amount > 0 && item.paid < item.amount ? button('지급 완료 처리','finish-installment',id) : ''}
     ${button('지급 건 삭제','delete-installment',id,'danger')}</div>`;
 }
-const expenseHead = ['품목','업체','예산','예상·견적','계약금액','지급액','미지급금','상태'];
+const expenseHead = ['품목','품목 예산','최신 견적','확정 계약','별도 기지급','총 지급','미지급','상세'];
+const dueChoice = row => select('잔금일까지 지급 필요','closingDue',row.closingDue ?? '',[['','확인 전'],'예','아니오']);
 function expenseTable(items) {
   if (!items.length) return '<p class="asset-muted">등록된 비용 항목이 없습니다.</p>';
-  return `<div class="asset-expense-table"><div class="asset-expense-head">${expenseHead.map(name => `<span>${name}</span>`).join('')}</div>
-  ${items.map(row => {
+  return table(expenseHead,items.map(row => {
     const expected = expenseProjected(row,plan.property.purchase);
     const paid = expensePaid(row);
-    return `<details data-open="${esc(row.id)}"><summary>${live('expense-'+row.id,`<span>${esc(row.label || '새 비용')}</span><span>${esc(row.vendor || '—')}</span>
-      <span>${amount(row.budget)}</span><span>${amount(expected)}</span><span>${row.contract === null ? '—' : amount(row.contract)}</span>
-      <span>${amount(paid)}</span><span>${amount(expected-paid)}</span><span>${pill(row.status)}</span>`)}</summary>
-      ${edit('expense',row.id,text('품목','label',row.label,true)+text('업체','vendor',row.vendor)+
-        select('비용 분류','category',row.category,categories)+
-        (row.category === '거래비용' ? '' : select('합산할 예산','budgetGroup',row.budgetGroup,[['','비용 분류와 동일'],...budgetCategories]))+
-        money('품목 예산','budget',row.budget)+money('최신 견적 (선택)','forecast',row.forecast,true)+
-        money('확정 계약금액 (선택)','contract',row.contract,true)+
-        field('매수가 대비 비율 (%)','rate',row.rate,'number','min="0" max="100" step="0.0001" inputmode="decimal"')+
-        money('별도 기지급액 (아래 분할 내역 제외)','paid',row.paid)+select('상태','status',row.status,progressStates)+
-        date('미지급 잔액 예정일','date',row.date)+date('별도 지급일','actualDate',row.actualDate))}
-      <h3>분할 지급</h3>
-      ${row.installments.map(item => installmentEditor(row,item)).join('')}
-      <div class="asset-tools">${button('지급 건 추가','add-installment',row.id)}${button('비용 삭제','delete-expense',row.id,'danger')}</div></details>`;
-  }).join('')}</div>`;
+    return `<tr><th scope="row" data-edit="expense" data-id="${esc(row.id)}">${text('<span class="sr-only">품목</span>','label',row.label,true)}${live('status-'+row.id,pill(row.status))}</th>
+      ${[['품목 예산','budget'],['최신 견적','forecast'],['확정 계약','contract'],['별도 기지급','paid']]
+        .map(([label,key]) => cell(cellMoney(label,key,row[key],['forecast','contract'].includes(key)),label,'expense',row.id)).join('')}
+      ${cell(live('paid-'+row.id,amount(paid)),'총 지급')}${cell(live('unpaid-'+row.id,amount(expected-paid)),'미지급')}
+      ${cell(detailButton(row.id),'상세')}</tr>
+      ${detailsRow(expenseHead.length,row.id,
+        edit('expense',row.id,text('업체','vendor',row.vendor)+select('비용 분류','category',row.category,categories)+
+          (row.category === '거래비용' ? '' : select('합산할 예산','budgetGroup',row.budgetGroup,[['','비용 분류와 동일'],...budgetCategories]))+
+          field('매수가 대비 비율 (%)','rate',row.rate,'number','min="0" max="100" step="0.0001" inputmode="decimal"')+
+          select('상태','status',row.status,progressStates)+dueChoice(row)+date('미지급 잔액 예정일','date',row.date)+date('별도 지급일','actualDate',row.actualDate))+
+        '<p class="asset-muted">별도 기지급에는 아래 분할 지급을 포함하지 않습니다.</p><h3>분할 지급</h3>'+
+        row.installments.map(item => installmentEditor(row,item)).join('')+
+        `<div class="asset-tools">${button('지급 건 추가','add-installment',row.id)}${button('비용 삭제','delete-expense',row.id,'danger')}</div>`)}`;
+  }).join(''),'asset-input-table');
 }
 
 function budget() {
+  const groups = budgetGroups();
   return heading('이사·인테리어 예산') + panel('배정 예산 및 예비비',edit('budget','',
-    budgetCategories.map(name => money(name,name,plan.categoryBudgets[name],true)).join('')+
+    [...budgetCategories,'가전·가구'].map(name => money(name === '가전·가구' ? '가전·가구 통합 예산 (선택)' : name,name,plan.categoryBudgets[name],true)).join('')+
     money('목표 예비비','reserve',plan.reserve,true))+
-    '<small>카테고리 예산이 비어 있으면 품목 예산 합계를 사용합니다. 목표 예비비는 독립된 보유 목표입니다.</small>') +
-    live('budgets',`<div class="asset-grid asset-budgets">${budgetCategories.map(budgetCells).join('')}</div>`) +
-    panel('비용 관리표',expenseTable(plan.expenses.filter(row => !['예비비','거래비용'].includes(row.category)))+
-      button('품목 추가','add-expense','인테리어'));
+    '<small>통합 예산을 입력하면 가전과 가구를 한 그룹으로 집계합니다. 비우면 각각의 배정 예산을 다시 사용합니다.</small>')+
+    panel('전체 예산 합계',live('budgets',budgetOverview()))+
+    '<div id="asset-budget-groups">' + groups.map(group => panel(group,live('subtotal-'+group,table(['구분','배정 예산','예상 총비용','실제 지급액','미지급액','예산 차액'],
+      `<tr class="asset-total-row"><th scope="row">소계</th>${summaryValues(budgetSummary(plan,group))}</tr>`,'asset-summary-table'))+
+      expenseTable(plan.expenses.filter(row => row.category !== '예비비' && matchesGroup(row,group)))+
+      (group === '가전·가구' ? button('가전 추가','add-expense','가전') + button('가구 추가','add-expense','가구') : button('품목 추가','add-expense',group))
+    )).join('') + '</div>';
 }
 
 function schedulePage() {
@@ -247,9 +288,9 @@ function loan() {
   const m = project(plan,s);
   const quote = s.loan ? simulate(s.loan) : null;
   return heading('대출 계산기',scenarioSelect()) + live('loan-metrics', `<div class="asset-kpis">
-    ${card('필요 신규 대출',m.needed)}${card('연동 대출',m.loan)}
+    ${card('필요 신규 대출 · 예비비 미포함',m.needed)}${card('필요 신규 대출 · 예비비 포함',m.neededWithReserve)}${card('연동 대출',m.loan)}
     ${card('예비비 확보 후 잔액',m.afterReserve,'',true)}</div>`) +
-    panel('조달 계획',edit('scenario',s.id,date('대출 실행 예정일','loanDate',s.loanDate))+
+    panel('조달 계획',edit('scenario',s.id,date('은행 대출 실행일','bankLoanDate',s.bankLoanDate ?? s.loanDate)+date('회사 대출 실행일','companyLoanDate',s.companyLoanDate ?? s.loanDate))+
     (quote ? `<p>${esc(s.loan.name)} · 첫 달 정기 납입 ${won(quote.phases.initial.regular)}</p>${button('연동 해제','unlink')}` : '<p>연동된 대출안이 없습니다.</p>')+
     (draftLoan ? button('가져온 대출안 적용','link') : '')+
     (demo ? button('예시 대출안 적용','demo-loan') : '<p><a href="./index.html">기존 대출 계산기 열기</a></p>'));
@@ -316,18 +357,36 @@ function updateInput(event) {
   }
   const key = input.name;
   if (kind === 'budget') {
+    const regroup = key === '가전·가구' && (plan.categoryBudgets[key] == null) !== (value == null);
     if (key === 'reserve') plan.reserve = value;
     else if (value === null) delete plan.categoryBudgets[key];
     else plan.categoryBudgets[key] = value;
+    if (regroup) {
+      const template = document.createElement('template');
+      template.innerHTML = budget();
+      const open = [...page.querySelectorAll('details[data-open][open]')].map(node => node.dataset.open);
+      const groups = template.content.querySelector('#asset-budget-groups');
+      for (const item of groups.querySelectorAll('details[data-open]')) item.open = open.includes(item.dataset.open);
+      $('asset-budget-groups').replaceWith(groups);
+    }
   } else {
     const row = target(kind,id);
-    if (row[key] === value) {
+    const amountEdit = kind === 'use' && key === 'amount';
+    const replacesLegacyDate = kind === 'asset' && key === 'date' &&
+      plan.scenarios.some(s => s.uses[id]?.legacyDate != null);
+    if (row[key] === value && !replacesLegacyDate && (!amountEdit || row.mode === '일부 사용')) {
       if (!invalid && saver?.isPending()) saver.change();
       else if (!invalid && status.textContent === '입력값을 확인하세요') status.textContent = '입력값 확인 완료';
       return;
     }
     row[key] = value;
-    if (kind === 'expense' && key === 'category') {
+    if (amountEdit) {
+      row.mode = '일부 사용';
+      const mode = [...page.querySelectorAll('[data-edit=use]')].find(node => node.dataset.id === id && node.querySelector('[name=mode]'));
+      if (mode) mode.querySelector('[name=mode]').value = row.mode;
+    }
+    if (kind === 'use' && key === 'mode') render(id);
+    if (kind === 'expense' && (key === 'category' || key === 'budgetGroup')) {
       if (value === '거래비용') row.budgetGroup = '';
       render(id);
     }
@@ -409,6 +468,11 @@ $('asset-app').addEventListener('click',event => {
     page.querySelector('[data-edit] input:invalid')?.reportValidity();
     return;
   }
+  if (action === 'detail') {
+    const detail = [...page.querySelectorAll('details[data-open]')].find(node => node.dataset.open === key);
+    if (detail) detail.open = !detail.open;
+    return;
+  }
   if (action === 'tab') {
     section = Number(key);
     void saver?.flush();
@@ -435,7 +499,15 @@ function clearBackup() {
 }
 
 function changed() {
-  if (demo) { status.textContent = '가상 데이터 편집 중'; return; }
+  if (demo) {
+    try {
+      localStorage.setItem(demoStorageKey,JSON.stringify(plan));
+      status.textContent = '가상 데이터 · 이 브라우저에 저장';
+    } catch {
+      status.textContent = '가상 데이터 · 브라우저 저장 불가';
+    }
+    return;
+  }
   localBackup();
   saver.change();
 }
@@ -500,9 +572,31 @@ async function write(submitted, revision) {
 }
 
 function startDemo(sample) {
-  plan = normalizePlan(sample);
+  demoSeed = normalizePlan(sample);
+  plan = structuredClone(demoSeed);
+  status.textContent = '가상 데이터 · 검토판';
+  try {
+    const stored = JSON.parse(localStorage.getItem(demoStorageKey));
+    if (stored?.scenarios?.length && stored.version === 2) {
+      plan = normalizePlan(stored);
+      status.textContent = '가상 데이터 · 이 브라우저에서 불러옴';
+    }
+  } catch {}
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.textContent = '가상 데이터 초기화';
+  reset.onclick = () => {
+    if (!confirm('이 브라우저에 편집한 가상 데이터를 초기화할까요?')) return;
+    try { localStorage.removeItem(demoStorageKey); } catch {}
+    plan = structuredClone(demoSeed);
+    active = undefined;
+    invalid = false;
+    status.textContent = '가상 데이터 · 초기화 완료';
+    render();
+  };
+  $('asset-account').append(reset);
+  $('asset-version').hidden = false;
   ready = true;
-  status.textContent = '가상 데이터 · 저장되지 않음';
   $('asset-app').hidden = false;
   render();
 }
