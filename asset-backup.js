@@ -43,12 +43,12 @@ function validPlan(plan) {
   if (!object(plan) || plan.version !== 2 || !object(plan.property) || !object(plan.categoryBudgets) ||
       !optional(plan.reserve,numeric) || !Array.isArray(plan.notes) || !plan.notes.every(string)) return false;
   if (![undefined,3].includes(plan.calculationVersion) || !optional(plan.cashConfirmedAt,dateField) ||
-      !optional(plan.cashNeedsReview,v=>typeof v==='boolean')) return false;
+      !optional(plan.cashNeedsReview,v=>typeof v==='boolean') || !optional(plan.cashReviewItems,v=>Array.isArray(v)&&v.every(string))) return false;
   const p = plan.property;
   return fields(p,['sale','purchase','debt','saleFee','saleOther','saleConsumed','refund','debtPaid','saleFeePaid','saleOtherPaid','refundPaid']) &&
     dateField(p.settlementDate) && dateField(p.refundDate) && Object.values(plan.categoryBudgets).every(numeric) &&
     rows(plan.assets,row => string(row.label) && assetSources.includes(row.source) &&
-      fields(row,['value','forecast','actual','overlap']) && optional(row.saleOverlap,numeric) && optional(row.archived,v=>typeof v==='boolean') && timing(row)) &&
+      fields(row,['value','forecast','actual','overlap']) && optional(row.saleOverlap,numeric) && optional(row.balanceEntered,v=>typeof v==='boolean') && optional(row.archived,v=>typeof v==='boolean') && timing(row)) &&
     rows(plan.payments,row => string(row.label) && ['매수','매도'].includes(row.side) && stages.includes(row.stage) &&
       fields(row,['amount','paid']) && timing(row)) &&
     rows(plan.expenses,row => string(row.label) && [...categories,'예비비'].includes(row.category) &&

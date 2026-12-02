@@ -1,12 +1,12 @@
 import {mergePlans} from './asset-save.js';
-import {validateCurrentPlan,transactionFingerprint} from './asset-current.js';
+import {validateCurrentPlan,applyBalanceReview} from './asset-current.js';
 import {encodeAssetBackup,decodeAssetBackup} from './asset-backup.js';
 export function createPlanSession(repository) {
   let base;
   return {
     async load(){base=await repository.read();return structuredClone(base.plan);},
     base(){return structuredClone(base);},
-    async save(draft,choice) {
+    async save(draft,choice,balanceEdits=[]) {
       for(let attempt=0;attempt<3;attempt++) {
         const remote=await repository.read();
         if(remote.plan.calculationVersion!==3)throw Error('계산 기준이 변경되었습니다. 새로고침하세요.');
@@ -15,10 +15,7 @@ export function createPlanSession(repository) {
         decodeAssetBackup(encodeAssetBackup(merged.plan,true),true);
         const errors=validateCurrentPlan(merged.plan);
         if(errors.length)throw Error(errors.join('\n'));
-        // A concurrent receipt must never inherit a confirmation of an older balance.
-        if(transactionFingerprint(merged.plan)!==transactionFingerprint(draft)) {
-          merged.plan.cashNeedsReview=true;merged.plan.cashConfirmedAt='';
-        }
+        applyBalanceReview(base.plan,draft,remote.plan,merged.plan,balanceEdits);
         const revision=await repository.write(merged.plan,remote.revision);
         if(revision===null)continue;
         base={plan:structuredClone(merged.plan),revision};

@@ -15,7 +15,7 @@ export function currentAssetFunding(asset,use) {
   const cash = asset.source === '보유 현금';
   // Keep non-sale exclusions. Realized proceeds already belong to account balances.
   const overlap = cash ? left(asset.overlap || 0,asset.saleOverlap || 0) : left(asset.overlap || 0,asset.actual || 0);
-  const available = cash ? left(asset.value,overlap) : asset.source === '확인 보류' ? 0 :
+  const available = cash ? (hasCashBalance(asset) ? left(asset.value,overlap) : 0) : asset.source === '확인 보류' ? 0 :
     left(asset.source === '현금화' ? Math.min(asset.value,left(asset.forecast,asset.actual)) : left(asset.forecast,asset.actual),overlap);
   const selected = use?.mode === '전액 사용' ? available : use?.mode === '일부 사용' ? Math.min(use.amount,available) : 0;
   return {now:cash ? selected : 0,future:cash ? 0 : selected,available,date:use?.legacyDate ?? asset.date};
@@ -49,12 +49,51 @@ export function validateCurrentPlan(plan) {
   return [...new Set(errors)];
 }
 
-export function transactionFingerprint(plan) {
-  return JSON.stringify({property:['debtPaid','saleFeePaid','saleOtherPaid','refundPaid'].map(k=>plan.property[k]),
-    payments:plan.payments.filter(r=>r.paid).map(r=>[r.id,r.paid]).sort(),
-    expenses:plan.expenses.filter(r=>expensePaid(r)).map(r=>[r.id,expensePaid(r)]).sort(),
-    assets:plan.assets.filter(r=>r.source!=='보유 현금' && r.actual).map(r=>[r.id,r.actual]).sort(),
-    loans:plan.scenarios.map(s=>[s.id,s.bankReceived||0,s.companyReceived||0]).sort()});
+export const hasCashBalance = asset => asset.source === '보유 현금' && !asset.archived &&
+  asset.balanceEntered !== false && Number.isFinite(asset.value);
+
+function transactions(plan) {
+  const entries = new Map();
+  const add = (id, label, amount) => { if (amount) entries.set(id, {label, amount}); };
+  for (const [key,label] of [['debtPaid','기존 대출 상환'],['saleFeePaid','매도 중개보수'],['saleOtherPaid','기타 매도 비용'],['refundPaid','환급 수령']]) {
+    add(key,label,plan.property[key]);
+  }
+  for (const row of plan.payments) add('payment:'+row.id,row.side+' '+row.stage+' · '+row.label,row.paid);
+  for (const row of plan.expenses) {
+    add('expense:'+row.id,row.label,row.paid);
+    for (const item of row.installments) add('installment:'+row.id+'/'+item.id,row.label+' · '+item.label,item.paid);
+  }
+  for (const row of plan.assets) if (row.source !== '보유 현금') add('asset:'+row.id,row.label+' 현금화',row.actual);
+  for (const row of plan.scenarios) for (const [key,label] of [['bank','은행 대출'],['company','회사 대출']]) {
+    add('loan:'+row.id+'/'+key,row.name+' · '+label,row[key+'Received']);
+  }
+  return entries;
+}
+
+export function changedTransactions(before, after) {
+  const previous = transactions(before), current = transactions(after);
+  return [...new Set([...previous.keys(), ...current.keys()])].flatMap(key => {
+    const old = previous.get(key), next = current.get(key);
+    return old?.amount === next?.amount ? [] : [next?.label ?? old.label];
+  });
+}
+
+export function applyBalanceReview(base, draft, remote, merged, balanceEdits, today = todaySeoul()) {
+  const edited = new Set(balanceEdits);
+  const updatedBalance = merged.assets.some(row => {
+    if (!hasCashBalance(row)) return false;
+    const prior = base.assets.find(asset => asset.id === row.id);
+    const entered = draft.assets.find(asset => asset.id === row.id);
+    return entered && hasCashBalance(entered) && entered.value === row.value &&
+      (edited.has(row.id) || !prior || !hasCashBalance(prior) || prior.value !== row.value);
+  });
+  const concurrent = changedTransactions(draft,merged);
+  const pending = updatedBalance ? concurrent : [
+    ...(remote.cashReviewItems ?? []), ...changedTransactions(remote,merged)
+  ];
+  merged.cashReviewItems = [...new Set(pending)];
+  merged.cashNeedsReview = merged.cashReviewItems.length > 0;
+  if (updatedBalance) merged.cashConfirmedAt = today;
 }
 
 export function projectCurrent(plan,scenario=plan.scenarios[0],today=todaySeoul()) {
@@ -112,11 +151,13 @@ export function projectCurrent(plan,scenario=plan.scenarios[0],today=todaySeoul(
   const unknownIn=sum(events.filter(e=>!e.date&&e.direction==='in'),e=>e.amount),unknownOut=sum(events.filter(e=>!e.date&&e.direction==='out'),e=>e.amount);
   const unknownClosingOut=sum(events.filter(e=>!e.date&&e.direction==='out'&&e.closingDue),e=>e.amount);
   const closingBalance=closing&&closing>=today ? (days.filter(d=>d.date>=today&&d.date<=closing).at(-1)?.balance??opening) : null;
-  const cashRegistered=plan.assets.some(a=>a.source==='보유 현금'&&!a.archived);
-  const cashReady=cashRegistered&&!plan.cashNeedsReview&&!!plan.cashConfirmedAt;
+  const cashAccounts=plan.assets.filter(a=>a.source==='보유 현금'&&!a.archived);
+  const cashRegistered=cashAccounts.some(hasCashBalance);
+  const cashMissing=cashAccounts.filter(a=>!hasCashBalance(a)).map(a=>a.label);
+  // The old checkbox also set cashNeedsReview on ordinary saves, so that flag alone is not a review reason.
+  const cashReviewItems=plan.cashReviewItems ?? [];
+  const cashReady=cashRegistered&&cashMissing.length===0&&cashReviewItems.length===0;
   const critical=[];
-  if(!cashRegistered)critical.push('현재 보유자금이 미등록 상태입니다. 현금자산에서 현재 잔액을 입력하세요.');
-  else if(!cashReady)critical.push('입출금 처리 내역이 현재 계좌 잔액에 반영됐는지 확인하세요.');
   if(unknownIn||unknownOut)critical.push('날짜 미정 금액은 최종 잔액에 포함되지만 잔금일 계산에는 포함되지 않습니다.');
   if(!closing)critical.push('매수 잔금일을 입력하면 그날의 부족액을 확인할 수 있습니다.');
   if(events.some(e=>e.closingDue&&closing&&e.date>closing))critical.push('잔금일까지 필요한 지출이 잔금일 이후로 지정되어 있습니다.');
@@ -125,7 +166,7 @@ export function projectCurrent(plan,scenario=plan.scenarios[0],today=todaySeoul(
   return {opening,incoming,outgoing,balance,afterReserve:balance-target,target,needed:left(outgoing,opening+incoming-loan),neededWithReserve:left(outgoing+target,opening+incoming-loan),cashNeeded:Math.max(0,target-balance),
     bank,company,loan,cash:sum(Object.values(funding),n=>n),funding,potential,totalFunding:opening+incoming,remaining:outgoing,
     paidSales,paidPurchase,paidExpenses,buyRemaining:left(p.purchase,paidPurchase),uses,saleNet,saleFuture,saleCosts,saleCostsPaid,saleRefund:Math.max(p.refund,p.refundPaid),
-    cashRegistered,cashReady,accurate:cashReady&&warnings.length===0,events,historical,days,closing,closingBalance,unknownIn,unknownOut,unknownClosingOut,
+    cashRegistered,cashReady,cashMissing,cashReviewItems,accurate:cashReady&&warnings.length===0,events,historical,days,closing,closingBalance,unknownIn,unknownOut,unknownClosingOut,
     conservativeClosingBalance:closingBalance===null?null:closingBalance-unknownClosingOut,flowBalance:running+unknownIn-unknownOut,critical,warnings,
     upcoming:events.filter(e=>e.date>=today&&e.date<=new Date(Date.parse(today+'T00:00:00Z')+30*864e5).toISOString().slice(0,10)).sort((a,b)=>a.date.localeCompare(b.date))};
 }
