@@ -1,5 +1,5 @@
 import {mergePlans} from './asset-save.js';
-import {validateCurrentPlan,transactionFingerprint} from './asset-current.js';
+import {validateCurrentPlan,transactionFingerprint,cashReviewReasons} from './asset-current.js';
 import {encodeAssetBackup,decodeAssetBackup} from './asset-backup.js';
 export function createPlanSession(repository) {
   let base;
@@ -18,6 +18,7 @@ export function createPlanSession(repository) {
         // A concurrent receipt must never inherit a confirmation of an older balance.
         if(transactionFingerprint(merged.plan)!==transactionFingerprint(draft)) {
           merged.plan.cashNeedsReview=true;merged.plan.cashConfirmedAt='';
+          merged.plan.cashReviewReasons=cashReviewReasons(draft,merged.plan).map(reason=>'다른 기기에서 '+reason);
         }
         const revision=await repository.write(merged.plan,remote.revision);
         if(revision===null)continue;
