@@ -55,8 +55,9 @@ function validPlan(plan) {
     rows(plan.expenses,row => string(row.label) && [...categories,'예비비'].includes(row.category) &&
       ['',...categories,undefined].includes(row.budgetGroup) && fields(row,['budget','paid','rate']) &&
       optional(row.contract,numeric) && optional(row.forecast,numeric) && optional(row.amount,numeric) &&
+      optional(row.note,string) && optional(row.costStatus,v=>['예상','확정'].includes(v)) &&
       optional(row.archived,v=>typeof v==='boolean') && timing(row) &&
-      rows(row.installments,item => string(item.label) && fields(item,['amount','paid']) && timing(item))) &&
+      rows(row.installments,item => string(item.label) && fields(item,['amount','paid']) && optional(item.cancelledAmount,numeric) && timing(item))) &&
     rows(plan.scenarios,row => string(row.name) && object(row.uses) && optional(row.loan,validLoan) &&
       fields(row,['bankPrincipal','companyPrincipal','bankReceived','companyReceived'],value => optional(value,numeric)) &&
       fields(row,['loanDate','bankLoanDate','companyLoanDate','bankActualDate','companyActualDate'],dateField) &&

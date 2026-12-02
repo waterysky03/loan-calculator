@@ -209,6 +209,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 .asset-kpi strong:not(.asset-amount){display:block;font-size:20px}
 .asset-fields input,.asset-fields select{min-height:44px}
 .asset-kpi small{display:block}
+.budget-note-label{display:block;margin:12px 0}
+.budget-note-label textarea{display:block;width:100%;font:inherit;color:inherit;border:1px solid #cbd7e4;border-radius:8px;padding:10px;resize:vertical}
+.budget-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.budget-installment{border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0}
+.budget-installment h4{margin:0 0 8px}
+.budget-installment button{margin:8px 8px 0 0}
 .asset-breakdown dd{margin:0;text-align:right}
 @media(max-width:820px){.asset-editbar{bottom:100px}.asset-page-head{align-items:flex-start}.asset-editor>summary .asset-amount{font-size:16px}}
 @media(max-width:460px){.asset-priority{grid-template-columns:1fr}.asset-fields{grid-template-columns:1fr}.asset-breakdown>div{gap:10px}.asset-editbar span{width:100%}}
