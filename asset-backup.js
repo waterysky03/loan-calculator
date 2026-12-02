@@ -42,20 +42,23 @@ function validLoan(loan) {
 function validPlan(plan) {
   if (!object(plan) || plan.version !== 2 || !object(plan.property) || !object(plan.categoryBudgets) ||
       !optional(plan.reserve,numeric) || !Array.isArray(plan.notes) || !plan.notes.every(string)) return false;
+  if (![undefined,3].includes(plan.calculationVersion) || !optional(plan.cashConfirmedAt,dateField) ||
+      !optional(plan.cashNeedsReview,v=>typeof v==='boolean')) return false;
   const p = plan.property;
   return fields(p,['sale','purchase','debt','saleFee','saleOther','saleConsumed','refund','debtPaid','saleFeePaid','saleOtherPaid','refundPaid']) &&
     dateField(p.settlementDate) && dateField(p.refundDate) && Object.values(plan.categoryBudgets).every(numeric) &&
     rows(plan.assets,row => string(row.label) && assetSources.includes(row.source) &&
-      fields(row,['value','forecast','actual','overlap']) && optional(row.saleOverlap,numeric) && timing(row)) &&
+      fields(row,['value','forecast','actual','overlap']) && optional(row.saleOverlap,numeric) && optional(row.archived,v=>typeof v==='boolean') && timing(row)) &&
     rows(plan.payments,row => string(row.label) && ['매수','매도'].includes(row.side) && stages.includes(row.stage) &&
       fields(row,['amount','paid']) && timing(row)) &&
     rows(plan.expenses,row => string(row.label) && [...categories,'예비비'].includes(row.category) &&
       ['',...categories,undefined].includes(row.budgetGroup) && fields(row,['budget','paid','rate']) &&
-      optional(row.contract,numeric) && optional(row.forecast,numeric) && timing(row) &&
+      optional(row.contract,numeric) && optional(row.forecast,numeric) && optional(row.amount,numeric) &&
+      optional(row.archived,v=>typeof v==='boolean') && timing(row) &&
       rows(row.installments,item => string(item.label) && fields(item,['amount','paid']) && timing(item))) &&
     rows(plan.scenarios,row => string(row.name) && object(row.uses) && optional(row.loan,validLoan) &&
-      fields(row,['bankPrincipal','companyPrincipal'],value => optional(value,numeric)) &&
-      fields(row,['loanDate','bankLoanDate','companyLoanDate'],dateField) &&
+      fields(row,['bankPrincipal','companyPrincipal','bankReceived','companyReceived'],value => optional(value,numeric)) &&
+      fields(row,['loanDate','bankLoanDate','companyLoanDate','bankActualDate','companyActualDate'],dateField) &&
       Object.values(row.uses).every(use => object(use) && ['전액 사용','일부 사용','미사용'].includes(use.mode) &&
         numeric(use.amount) && dateField(use.legacyDate))) && plan.scenarios.length > 0;
 }

@@ -1,0 +1,32 @@
+// Isolated PostgreSQL engine. Never connects to Supabase.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {previewPlan} from '../asset-preview.js';
+const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
+test('family RLS, old writer rejection, revision conflicts and unconverted plan rejection',async()=>{
+const db=new PGlite();
+await db.exec(`create role authenticated; create role anon; create schema auth;
+create function auth.uid() returns text language sql stable as $$select current_setting('request.jwt.claim.sub',true)$$;
+grant usage on schema auth to authenticated;
+create table household_asset_members(user_id text primary key);
+insert into household_asset_members values ('member-a'),('member-b');
+grant select on household_asset_members to authenticated;
+create table household_asset_live_plan(id smallint primary key,revision integer not null,plan jsonb not null);
+alter table household_asset_live_plan enable row level security;
+grant select,update on household_asset_live_plan to authenticated;
+create policy household_live_read on household_asset_live_plan for select to authenticated using(exists(select 1 from household_asset_members where user_id=(select auth.uid())));
+create policy household_live_edit on household_asset_live_plan for update to authenticated using(exists(select 1 from household_asset_members where user_id=(select auth.uid()))) with check(exists(select 1 from household_asset_members where user_id=(select auth.uid())));`);
+const p=previewPlan();await db.query('insert into household_asset_live_plan values(1,0,$1)',[JSON.stringify(p)]);
+await db.exec(await fs.readFile(new URL('../docs/cashflow-write-protection.sql',import.meta.url),'utf8'));
+await db.exec("set role authenticated; select set_config('request.jwt.claim.sub','member-a',false)");
+const save=rev=>db.query('select save_household_cashflow($1,$2,3) as revision',[JSON.stringify(p),rev]);
+assert.equal((await save(0)).rows[0].revision,1);
+assert.equal((await save(0)).rows[0].revision,null);
+await assert.rejects(()=>db.exec('update household_asset_live_plan set revision=revision+1'),/Refresh required/);
+await db.exec("select set_config('request.jwt.claim.sub','member-b',false)");assert.equal((await save(1)).rows[0].revision,2);
+await db.exec("select set_config('request.jwt.claim.sub','outsider',false)");assert.equal((await db.query('select * from household_asset_live_plan')).rows.length,0);assert.equal((await save(2)).rows[0].revision,null);
+await db.exec('reset role; set role anon');await assert.rejects(()=>save(2),/permission denied/);await assert.rejects(()=>db.query('select * from household_asset_live_plan'),/permission denied/);
+await db.exec('reset role; alter table household_asset_live_plan disable trigger household_cashflow_writer; update household_asset_live_plan set plan=plan-\'calculationVersion\'; alter table household_asset_live_plan enable trigger household_cashflow_writer; set role authenticated;');
+await db.exec("select set_config('request.jwt.claim.sub','member-a',false)");await assert.rejects(()=>save(2),/Refresh required/);await db.close();
+});

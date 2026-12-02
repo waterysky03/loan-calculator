@@ -1,3 +1,4 @@
+import {projectCurrent} from './asset-current.js';
 export const stages = ['가계약금', '계약금', '중도금', '잔금'];
 export const categories = ['거래비용', '인테리어', '가전', '가구', '이사', '기타'];
 export const assetTypes = ['예금', '적금', '국내주식', '해외주식', '외화', '금현물', '기타'];
@@ -55,14 +56,14 @@ export function normalizePlan(original) {
 }
 
 export function expenseTotal(row, purchase) {
-  return row.contract ?? row.forecast ?? (row.rate > 0 ? Math.round(purchase * row.rate / 100) : row.budget);
+  return row.amount ?? row.contract ?? row.forecast ?? (row.rate > 0 ? Math.round(purchase * row.rate / 100) : row.budget);
 }
 
 export function expensePaid(row) {
   return row.paid + sum(row.installments, item => item.paid);
 }
 
-export const expenseProjected = (row, purchase) => Math.max(expenseTotal(row, purchase), expensePaid(row) + sum(row.installments, i => left(i.amount, i.paid)));
+export const expenseProjected = (row, purchase) => row.archived ? expensePaid(row) : Math.max(expenseTotal(row, purchase), expensePaid(row) + sum(row.installments, i => left(i.amount, i.paid)));
 
 export const groupOf = row => row.category === '거래비용' ? row.category : row.budgetGroup || row.category;
 export function budgetSummary(plan, category) {
@@ -116,6 +117,10 @@ export function loanPrincipals(scenario) {
 }
 
 export function project(plan, scenario = plan.scenarios[0], today = todaySeoul()) {
+  return plan.calculationVersion === 3 ? projectCurrent(plan,scenario,today) : projectLegacy(plan,scenario,today);
+}
+
+export function projectLegacy(plan, scenario = plan.scenarios[0], today = todaySeoul()) {
   const p = plan.property;
   const events = [];
   const historical = [];
