@@ -1,0 +1,147 @@
+import {normalizePlan,project,budgetSummary,groupOf,expenseProjected,expensePaid,loanPrincipals,stages,categories,assetSources,assetTypes,newId,newScenario,won,left,sum,todaySeoul} from './asset-model.js';
+import {prepareCurrentPlan,currentAssetFunding,validateCurrentPlan,transactionFingerprint} from './asset-current.js';
+import {createPlanSession} from './asset-session.js';
+import {encodeAssetBackup,decodeAssetBackup,loanStorageKeys} from './asset-backup.js';
+import {formatMoneyInput} from './money-input.js';
+import {simulate} from './engine.js';
+const $=id=>document.getElementById(id),page=$('asset-page'),status=$('asset-status');
+const demo=new URLSearchParams(location.search).has('demo');
+const names=['대시보드','부동산','현금자산','이사·인테리어 예산','입출금 일정','대출·조달 계획'];
+let saved,plan,session,db,active,editing=false,busy=false,readOnly=false,section=0,errors=[],raw=new Map(),conflict=false;
+const demoKey='household-asset-cashflow-review-v1';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const btn=(label,action,key='',cls='')=>`<button type="button" class="${cls}" data-action="${action}" data-key="${esc(key)}">${label}</button>`;
+const amount=n=>`<strong class="asset-amount ${n<0?'asset-negative':''}">${won(n)}</strong>`;
+const panel=(title,body)=>`<section class="asset-card"><h2>${title}</h2>${body}</section>`;
+const list=rows=>`<dl class="asset-breakdown">${rows.map(([label,value,tab])=>`<div><dt>${tab===undefined?esc(label):btn(esc(label),'tab',tab,'text-button')}</dt><dd>${typeof value==='number'?amount(value):esc(value)}</dd></div>`).join('')}</dl>`;
+const card=(label,value,note='')=>`<article class="asset-card asset-kpi"><h3>${label}</h3>${typeof value==='number'?amount(value):`<strong>${esc(value)}</strong>`}<small>${esc(note)}</small></article>`;
+const current=()=>plan.scenarios.find(s=>s.id===active)||plan.scenarios[0];
+const token=(kind,id,key)=>JSON.stringify([kind,id,key]);
+function field(kind,id,key,label,value,type='text',optional=false){const attrs=type==='money'?'type="text" data-money inputmode="numeric"':`type="${type}"`;return `<label>${label}<input data-kind="${kind}" data-id="${esc(id)}" name="${esc(key)}" ${attrs} ${optional?'data-optional':'required'} value="${esc(type==='money'?(value?.toLocaleString('ko-KR')??''):value)}" ${type==='text'?'maxlength="200"':''}></label>`;}
+const money=(kind,id,key,label,value,optional=false)=>field(kind,id,key,label,value,'money',optional);
+const date=(kind,id,key,label,value)=>field(kind,id,key,label,value,'date',true);
+const select=(kind,id,key,label,value,options)=>`<label>${label}<select data-kind="${kind}" data-id="${esc(id)}" name="${key}">${options.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${v===value?'selected':''}>${esc(t)}</option>`;}).join('')}</select></label>`;
+const fields=body=>`<div class="asset-fields">${body}</div>`;
+const detail=(id,label,body)=>`<details class="asset-editor" data-open="${esc(id)}"><summary>${label}</summary>${body}</details>`;
+const m=()=>project(plan,current());
+const metric=(x,value)=>x.accurate?value:!x.cashRegistered?'현재 자금 미등록':x.warnings.length?'입력 내역 확인 필요':'잔액 확인 필요';
+function dashboard(){const x=m();return `<div data-live="dashboard"><div class="asset-kpis asset-priority">${card('필요한 신규 조달자금',metric(x,x.needed),'예정 대출 반영 전 · 예비비 제외')}${card('예정 대출금',x.loan,'아직 실행하지 않은 금액')}${card(x.balance<0?'최종 예상 부족액':'최종 예상 잔액',metric(x,Math.abs(x.balance)),'모든 예정 입출금 이후')}${card(x.afterReserve<0?'예비비 확보 후 부족액':'예비비 확보 후 여유자금',metric(x,Math.abs(x.afterReserve)),`목표 예비비 ${won(x.target)}`)}</div>
+    ${!x.accurate?`<p class="asset-notice">현재 자금과 입력 내역을 확인하면 최종 잔액이 표시됩니다. ${btn('현재 잔액 확인','tab',2)}</p>`:''}
+    <div class="asset-overview">${panel('A. 현재 보유자금',list([['현재 계좌·현금',x.cashRegistered?x.opening:'미등록',2]]))}${panel('B. 앞으로 들어올 돈',list([['받을 주택대금',left(plan.property.sale,x.paidSales),1],['환급받을 금액',left(plan.property.refund,plan.property.refundPaid),1],['금융자산 현금화',x.funding['현금화'],2],['기타 예정 수입',x.funding['기타 조달'],2],['예정 대출금',x.loan,5],['합계',x.incoming]]))}${panel('C. 앞으로 나갈 돈',list([['상환할 기존 대출',left(plan.property.debt,plan.property.debtPaid),1],['남은 매도 부대비용',left(plan.property.saleFee,plan.property.saleFeePaid)+left(plan.property.saleOther,plan.property.saleOtherPaid),1],['지급할 주택대금',x.buyRemaining,1],['매수 부대비용',x.uses['거래비용'],1],['인테리어·이사 등',sum(categories.filter(c=>c!=='거래비용'),c=>x.uses[c]),3],['합계',x.outgoing]]))}</div>
+    ${panel('잔금일 기준 자금 상황',list([['매수 잔금일',x.closing||'미등록'],['날짜 확정분 예상 잔액',x.closingBalance===null?'계산 대기':metric(x,x.closingBalance)],['날짜 미정 · 받을 돈',x.unknownIn],['날짜 미정 · 지급할 돈',x.unknownOut]])+'<p class="asset-muted">최종 잔액과 달리 잔금일까지 날짜가 확인된 입출금만 반영합니다.</p>'+btn('일정 확인','tab',4))}</div>`;}
+function paymentRows(side){return plan.payments.filter(r=>r.side===side).map(r=>{const paidLabel=side==='매도'?'받은 금액':'지급한 금액';const summary=`${esc(r.stage)} · ${amount(r.amount)} <span class="asset-badge">${r.paid>=r.amount&&r.amount>0?(side==='매도'?'받음':'지급함'):r.paid>0?'일부 처리':'예정'}</span>`;return detail(r.id,summary,editing?fields(select('payment',r.id,'stage','구분',r.stage,stages)+field('payment',r.id,'label','일정 이름',r.label)+money('payment',r.id,'amount','전체 금액',r.amount)+money('payment',r.id,'paid',paidLabel,r.paid)+date('payment',r.id,'date','예정일',r.date)+date('payment',r.id,'actualDate','실제 처리일',r.actualDate))+(r.paid?'<p class="asset-muted">처리한 거래 이력은 보존됩니다.</p>':btn('일정 삭제','delete-payment',r.id,'danger')):list([[paidLabel,r.paid],['남은 금액',left(r.amount,r.paid)],['예정일',r.date||'미정'],['처리일',r.actualDate||'미정']]));}).join('')+(editing?btn(side==='매도'?'받을 일정 추가':'지급 일정 추가','add-payment',side):'');}
+function property(){const p=plan.property,x=m(),cost=budgetSummary(plan,'거래비용');
+  const sale=editing?fields(money('property','','sale','주택 매도금액',p.sale))+paymentRows('매도')+detail('sale-settle','대출 상환·매도 비용·환급',fields([['debt','debtPaid','기존 대출'],['saleFee','saleFeePaid','매도 중개보수'],['saleOther','saleOtherPaid','기타 매도 비용'],['refund','refundPaid','환급']].map(([k,pk,label])=>money('property','',k,label+' 전체 금액',p[k])+money('property','',pk,label+(k==='refund'?' 받은 금액':' 지급한 금액'),p[pk])).join('')+date('property','','settlementDate','대출·비용 정산일',p.settlementDate)+date('property','','refundDate','환급 예정일',p.refundDate))):list([['주택 매도금액',p.sale],['이미 받은 금액',x.paidSales],['받을 잔금',sum(plan.payments.filter(r=>r.side==='매도'&&r.stage==='잔금'),r=>left(r.amount,r.paid))],['상환할 기존 대출',left(p.debt,p.debtPaid)],['남은 매도 부대비용',left(p.saleFee,p.saleFeePaid)+left(p.saleOther,p.saleOtherPaid)],['환급받을 금액',left(p.refund,p.refundPaid)],['앞으로 받을 순매도자금',x.saleFuture],['전체 매도 순회수액 (참고)',x.saleNet]])+detail('sale-payments','계약금·중도금·잔금 내역',paymentRows('매도'));
+  const buy=editing?fields(money('property','','purchase','주택 매수금액',p.purchase))+paymentRows('매수'):list([['주택 매수금액',p.purchase],['이미 지급한 금액',x.paidPurchase],['지급할 잔금',sum(plan.payments.filter(r=>r.side==='매수'&&r.stage==='잔금'),r=>left(r.amount,r.paid))],['매수 부대비용 · 전체',cost.estimated],['매수 부대비용 · 남은 금액',cost.unpaid],['앞으로 지급할 매수자금',x.buyRemaining+cost.unpaid],['총 주택 매수비용 (참고)',p.purchase+cost.estimated]])+detail('buy-payments','계약금·중도금·잔금 내역',paymentRows('매수'));
+  return `<div class="asset-overview">${panel('주택 매도',sale)}${panel('주택 매수',buy)}</div>`+panel('매수 부대비용',expenseRows('거래비용'));}
+function expenseRows(category){const rows=plan.expenses.filter(r=>groupOf(r)===category),total=budgetSummary(plan,category);
+  return `<div data-live="cost-total-${esc(category)}">${list([['전체 비용',total.estimated],['이미 지급한 금액',total.paid],['앞으로 지급할 금액',total.unpaid]])}</div>`+rows.map(row=>{const paid=expensePaid(row),expected=expenseProjected(row,plan.property.purchase);
+    if(row.archived)return detail('archived-'+row.id,`${esc(row.label)} · 보관됨`,list([['이미 지급한 금액',paid],['앞으로 지급할 금액',0]])+row.installments.map(i=>list([[i.label,i.paid],['처리일',i.actualDate||'미정']])).join(''));
+    const basic=editing?fields(field('expense',row.id,'label','항목명',row.label)+money('expense',row.id,'amount','예상 또는 확정 금액',expected)+money('expense',row.id,'paidTotal','이미 지급한 금액',paid))+`<div data-live="unpaid-${esc(row.id)}">${list([['앞으로 지급할 금액',expected-paid]])}</div>`:`<h3>${esc(row.label)}</h3>`+list([['예상 또는 확정 금액',expected],['이미 지급한 금액',paid],['앞으로 지급할 금액',expected-paid]]);
+    const installments=row.installments.map(i=>`<div class="asset-installment">${editing?fields(field('installment',row.id+'/'+i.id,'label','지급 이름',i.label)+money('installment',row.id+'/'+i.id,'amount','지급 예정 금액',i.amount)+money('installment',row.id+'/'+i.id,'paid','지급한 금액',i.paid)+date('installment',row.id+'/'+i.id,'date','지급 예정일',i.date)+date('installment',row.id+'/'+i.id,'actualDate','지급일',i.actualDate))+(i.paid?'<small>지급 이력 보존</small>':btn('분할 내역 삭제','delete-installment',row.id+'/'+i.id,'danger')):list([[i.label,i.amount],['지급한 금액',i.paid],['남은 금액',left(i.amount,i.paid)],['예정일',i.date||'미정']])}</div>`).join('');
+    const advanced=editing?fields(select('expense',row.id,'budgetGroup','예산에 포함할 항목',row.budgetGroup||row.category,row.category==='거래비용'?['거래비용']:categories.filter(c=>c!=='거래비용'))+money('expense',row.id,'budget','초기 예상액',row.budget)+money('expense',row.id,'forecast','받은 견적',row.forecast,true)+money('expense',row.id,'contract','확정 금액',row.contract,true)+field('expense',row.id,'rate','매수가 대비 비율 (%)',row.rate,'number',true)+date('expense',row.id,'date','남은 금액 지급 예정일',row.date)+date('expense',row.id,'actualDate','분할 외 지급일',row.actualDate)+select('expense',row.id,'closingDue','잔금일까지 지급 필요',row.closingDue||'',[['','확인 전'],'예','아니오']))+btn('상세 금액으로 계산','use-pricing',row.id)+'<p class="asset-muted">확정 금액, 견적, 비율, 초기 예상액 순으로 적용합니다. 분할 지급액은 위 지급 합계에 포함됩니다.</p>':list([['지급 예정일',row.date||'미정'],['계산 기준',row.amount!=null?'직접 입력':row.contract!=null?'확정 금액':row.forecast!=null?'받은 견적':row.rate?'매수가 대비 비율':'초기 예상액']]);
+    return `<article class="expense-item" data-row="${esc(row.id)}">${basic}${detail('expense-'+row.id,'지급 일정·상세 내역',advanced+installments+(editing?btn('분할 지급 추가','add-installment',row.id):''))}${editing?btn(paid?'남은 계획 취소·보관':'항목 삭제','delete-expense',row.id,'danger'):''}</article>`;}).join('')+(editing?btn('항목 추가','add-expense',category):'');}
+function cash(){const x=m(),s=current();return panel('현재 잔액',`<p>${plan.cashConfirmedAt?'마지막 확인: '+esc(plan.cashConfirmedAt):'현재 잔액 미확인'}</p>${list([['이 계획에 사용할 현재 보유자금',x.cashRegistered?x.opening:'미등록']])}${editing?'<p class="asset-muted">이미 입금된 매도대금·대출금·매각대금을 포함한 현재 잔액을 입력하세요.</p>':''}`)+['보유 현금','현금화','기타 조달','확인 보류'].map(source=>{const rows=plan.assets.filter(a=>a.source===source);if(!rows.length&&!editing&&source==='확인 보류')return '';
+    return panel({'보유 현금':'현재 계좌·현금','현금화':'앞으로 현금화할 금융자산','기타 조달':'기타 받을 돈','확인 보류':'확인이 필요한 자산'}[source],(rows.length?rows.map(a=>{const use=s.uses[a.id]||{mode:'미사용',amount:0},f=currentAssetFunding(a,use);if(a.archived)return detail('archived-asset-'+a.id,esc(a.label)+' · 보관됨',list([['이미 계좌에 들어온 금액',a.actual],['처리일',a.actualDate||'미정']]));return `<article class="expense-item">${editing?fields(field('asset',a.id,'label','자산명',a.label)+money('asset',a.id,'value',source==='보유 현금'?'현재 잔액':'남은 자산 평가액',a.value)+(source==='보유 현금'?'':money('asset',a.id,'forecast','마련할 전체 금액',a.forecast)+money('asset',a.id,'actual','이미 계좌에 들어온 금액',a.actual)+date('asset',a.id,'date','앞으로 받을 날짜',a.date))+select('use',a.id,'mode','이 계획에 사용',use.mode,['전액 사용','일부 사용','미사용'])+(use.mode==='일부 사용'?money('use',a.id,'amount','사용할 금액',use.amount):''))+detail('asset-'+a.id,'자산 정보',fields(select('asset',a.id,'source','자금 구분',a.source,assetSources)+select('asset',a.id,'type','자산 종류',a.type,assetTypes)+field('asset',a.id,'note','메모',a.note||'','text',true)+money('asset',a.id,'otherOverlap','다른 자산에 이미 반영한 금액',source==='보유 현금'?left(a.overlap,a.saleOverlap||0):a.overlap)))+btn(a.actual?'남은 계획 취소·보관':'자산 삭제','delete-asset',a.id,'danger'):`<h3>${esc(a.label)}</h3>${list([[source==='보유 현금'?'현재 잔액':'남은 자산 평가액',a.value],['이 계획에 반영',f.now+f.future],['사용 방식',use.mode],...(source==='보유 현금'?[]:[['앞으로 받을 날짜',f.date||'미정'],['이미 계좌에 들어온 금액 (참고)',a.actual]])])}`}</article>`;}).join(''):'<p class="asset-muted">미등록</p>')+(editing&&source!=='확인 보류'?btn(source==='보유 현금'?'계좌 추가':'자산 추가','add-asset',source):''));}).join('')+(editing?panel('현재 잔액 확인','<label class="asset-check"><input type="checkbox" id="cash-confirm"> 모든 입출금을 반영한 현재 잔액입니다.</label>'):'')+panel('시나리오',editing?fields(field('scenario',s.id,'name','시나리오 이름',s.name))+btn('시나리오 추가','add-scenario')+btn('현재 시나리오 복제','copy-scenario')+(plan.scenarios.length>1?btn('시나리오 삭제','delete-scenario',s.id,'danger'):''):plan.scenarios.map(t=>{const q=project(plan,t);return list([[t.name,metric(q,q.balance)]]);}).join(''));}
+function budget(){return (plan.categoryBudgets['가전·가구']!=null?panel('가전·가구 통합 예산',editing?fields(money('category','','가전·가구','통합 배정 예산',plan.categoryBudgets['가전·가구'],true)):list([['통합 배정 예산',plan.categoryBudgets['가전·가구']],['전체 비용',budgetSummary(plan,'가전·가구').estimated]])):'')+panel('목표 예비비',editing?fields(money('budget','','reserve','남겨둘 예비비',plan.reserve||0)):list([['남겨둘 예비비',m().target]]))+categories.filter(c=>c!=='거래비용').map(c=>panel(c,(editing?fields(money('category','',c,'배정 예산',plan.categoryBudgets[c],true)):list([['배정 예산',budgetSummary(plan,c).budget]]))+expenseRows(c))).join('');}
+function schedule(){const x=m();return `<div class="asset-kpis">${card('잔금일 예상 잔액',x.closingBalance===null?'잔금일 미등록':metric(x,x.closingBalance),x.closing)}${card('모든 입출금 후 잔액',metric(x,x.balance))}</div>`+panel('예정 입출금',`<ul class="asset-schedule">${x.events.map(e=>`<li><span>${esc(e.label)}<small>${e.direction==='in'?'받을 돈':'지급할 돈'} · ${esc(e.date||'날짜 미정')}</small></span>${amount(e.amount)}${editing&&e.reference?btn(e.direction==='in'?'받음 처리':'지급 처리','complete',JSON.stringify(e.reference)):''}</li>`).join('')}</ul>`)+panel('날짜별 잔액',x.days.filter(d=>d.balance!==null).map(d=>list([[d.date,metric(x,d.balance)],['받을 돈',d.incoming],['지급할 돈',d.outgoing]])).join(''))+panel('이미 처리한 내역',x.historical.length?`<ul class="asset-schedule">${x.historical.map(e=>`<li><span>${esc(e.label)} · ${e.direction==='in'?'받음':'지급함'}<small>${esc(e.date||'처리일 미등록')}</small></span>${amount(e.amount)}</li>`).join('')}</ul>`:'<p>처리 내역이 없습니다.</p>');}
+function loan(){const x=m(),s=current(),principal=loanPrincipals(s);let quote='';if(s.loan){try{const result=simulate({...s.loan,bank:{...s.loan.bank,amount:principal.bank},company:{...s.loan.company,amount:principal.company}});quote=list([['연결한 대출안',s.loan.name],['첫 달 정기 납입액',result.phases.initial?.regular||0]]);}catch{quote='<p>연결한 대출 조건을 확인하세요.</p>';}}return `<div class="asset-kpis">${card('필요한 신규 조달자금',metric(x,x.needed))}${card('예정 대출금',x.loan)}${card('예정 대출 반영 후 부족액',metric(x,Math.max(0,-x.balance)))}</div>`+['bank','company'].map(k=>panel(k==='bank'?'은행 대출':'회사 대출',editing?fields(money('scenario',s.id,k+'Principal','대출 전체 금액',principal[k])+money('scenario',s.id,k+'Received','이미 실행한 금액',s[k+'Received']||0)+date('scenario',s.id,k+'LoanDate','실행 예정일',s[k+'LoanDate']??s.loanDate)+date('scenario',s.id,k+'ActualDate','실제 실행일',s[k+'ActualDate'])):list([['대출 전체 금액',principal[k]],['이미 실행한 금액',s[k+'Received']||0],['실행 예정 금액',x[k]],['실행 예정일',s[k+'LoanDate']||s.loanDate||'미정']]))).join('')+panel('월 상환액 비교',quote+'<a href="./index.html">기존 대출 계산기 열기</a>'+(editing?btn('가져온 대출안 적용','link')+(s.loan?btn('대출안 연결 해제','unlink'):''):''));}
+
+const screens=[dashboard,property,cash,budget,schedule,loan];
+function render(){
+  const open=[...page.querySelectorAll('details[open]')].map(e=>e.dataset.open);
+  const cashChecked=$('cash-confirm')?.checked;
+  $('asset-tabs').innerHTML=names.map((n,i)=>btn(n,'tab',i,i===section?'selected':'')).join('');
+  page.innerHTML=`<header class="asset-page-head asset-flex"><h1>${names[section]}</h1><div class="asset-tools">${[0,2,4,5].includes(section)?`<label>자금계획<select id="scenario-choice">${plan.scenarios.map(s=>`<option value="${esc(s.id)}" ${s.id===current().id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}${!editing&&!readOnly&&section!==0?btn('편집','edit','','primary'):''}</div></header>`+
+    (readOnly?'<p class="asset-notice">이 계획은 기존 기록입니다. 데이터 전환 승인 전에는 조회만 가능합니다.</p>':'')+
+    `<div id="form-errors" role="alert">${errors.map(e=>`<p class="asset-notice">${esc(e)}</p>`).join('')}</div>`+
+    `<div data-live="warnings">${[...m().critical,...m().warnings].map(e=>`<p class="asset-notice">${esc(e)}</p>`).join('')}</div>`+screens[section]()+
+    (editing?`<div class="asset-editbar"><span>${busy?'저장 중…':'저장 전 변경사항'}</span>${btn('취소','cancel')}${btn('변경사항 저장','save','','primary')}${conflict?btn('충돌한 항목에 내 수정 사용','save-local')+btn('충돌한 항목에 공유값 사용','save-remote'):''}</div>`:'');
+  for(const el of page.querySelectorAll('details'))el.open=open.includes(el.dataset.open);
+  for(const el of page.querySelectorAll('input[data-kind]')){const v=raw.get(token(el.dataset.kind,el.dataset.id,el.name));if(v){el.value=v.value;el.setCustomValidity(v.error||'');}}
+  if($('cash-confirm'))$('cash-confirm').checked=!!cashChecked;
+  page.inert=busy;
+}
+function refresh(){const template=document.createElement('template');template.innerHTML=screens[section]();for(const node of page.querySelectorAll('[data-live]')){const next=[...template.content.querySelectorAll('[data-live]')].find(n=>n.dataset.live===node.dataset.live);if(next)node.innerHTML=next.innerHTML;}}
+function target(kind,id){if(kind==='property')return plan.property;if(kind==='budget')return plan;if(kind==='category')return plan.categoryBudgets;if(kind==='use')return current().uses[id]??={mode:'미사용',amount:0};if(kind==='installment'){const [parent,child]=id.split('/');return plan.expenses.find(r=>r.id===parent)?.installments.find(r=>r.id===child);}return ({payment:plan.payments,expense:plan.expenses,asset:plan.assets,scenario:plan.scenarios})[kind]?.find(r=>r.id===id);}
+function input(event){const el=event.target;if(!editing||busy||!el.dataset.kind||event.isComposing)return;formatMoneyInput(event);el.setCustomValidity('');let value=el.value,error='';
+  if(el.matches('[data-money]')){const v=value.normalize('NFKC').replace(/[,\s]/g,'');if(!/^\d*$/.test(v)||Number(v)>1e12)error='0원 이상 1조원 이하의 숫자를 입력하세요.';value=v===''&&el.hasAttribute('data-optional')?null:Number(v);}
+  if(el.type==='number'){value=Number(value);if(!Number.isFinite(value)||value<0||value>100)error='0부터 100 사이의 비율을 입력하세요.';}
+  if(el.required&&!el.value.trim())error='값을 입력하세요.';
+  const key=token(el.dataset.kind,el.dataset.id,el.name);raw.set(key,{value:el.value,error});el.setCustomValidity(error);if(error)return;
+  const row=target(el.dataset.kind,el.dataset.id);if(!row)return;
+  if(el.name==='paidTotal'){const part=sum(row.installments,i=>i.paid);if(value<part){el.setCustomValidity('분할 지급 합계보다 작게 입력할 수 없습니다. 분할 내역을 확인하세요.');raw.set(key,{value:el.value,error:el.validationMessage});return;}row.paid=value-part;}
+  else if(el.name==='otherOverlap')row.overlap=value+(row.source==='보유 현금'?(row.saleOverlap||0):0);
+  else if(el.dataset.kind==='category'&&value===null)delete row[el.name];else row[el.name]=value;
+  if(el.dataset.kind==='asset'&&el.name==='date')for(const s of plan.scenarios)if(s.uses[row.id])delete s.uses[row.id].legacyDate;
+  if(el.dataset.kind==='installment'&&el.name==='paid'){const parent=el.dataset.id.split('/')[0];raw.delete(token('expense',parent,'paidTotal'));const main=page.querySelector('[data-kind="expense"][data-id="'+CSS.escape(parent)+'"][name="paidTotal"]');if(main)main.value=expensePaid(target('expense',parent)).toLocaleString('ko-KR');}
+  if(el.dataset.kind==='use'&&el.name==='mode'||el.dataset.kind==='asset'&&el.name==='source'||el.name==='budgetGroup')render();else refresh();
+}
+page.addEventListener('input',input);page.addEventListener('compositionend',input);
+page.addEventListener('change',event=>{if(event.target.id==='scenario-choice'){if(editing){event.target.value=current().id;return;}active=event.target.value;render();}else input(event);});
+function begin(){plan=structuredClone(saved);editing=true;errors=[];raw.clear();render();}
+function cancel(){plan=structuredClone(saved);editing=false;errors=[];raw.clear();conflict=false;render();status.textContent='변경사항을 취소했습니다';}
+async function save(choice){
+  const invalid=[...page.querySelectorAll('input[data-kind]')].find(e=>!e.checkValidity());
+  if(invalid){let details=invalid.closest('details');while(details){details.open=true;details=details.parentElement.closest('details');}invalid.reportValidity();return;}
+  if([...raw.values()].some(v=>v.error)){errors=['입력 중인 항목을 확인하세요. 변경을 버리려면 취소를 누르세요.'];render();return;}
+  errors=validateCurrentPlan(plan);if(errors.length){render();return;}
+  if(transactionFingerprint(plan)!==transactionFingerprint(saved)){
+    const included=confirm('이번에 기록한 입출금이 현재 계좌 잔액에 이미 반영되어 있나요?\n확인: 반영된 현재 잔액입니다.\n취소: 잔액을 아직 갱신하지 않았습니다.');
+    plan.cashNeedsReview=!included;plan.cashConfirmedAt=included?todaySeoul():'';
+  }
+  if(section===2){const checked=$('cash-confirm')?.checked;plan.cashNeedsReview=!checked;plan.cashConfirmedAt=checked?todaySeoul():'';}
+  busy=true;render();status.textContent='저장 중…';
+  try{const result=await session.save(plan,choice);if(result.conflicts){conflict=true;errors=['다른 기기에서도 같은 항목을 수정했습니다. 적용할 값을 선택하세요.'];}
+    else{saved=result.plan;plan=structuredClone(saved);editing=false;raw.clear();conflict=false;errors=[];status.textContent='저장 완료';}}
+  catch(error){errors=['저장하지 못했습니다. 입력은 보관 중입니다. 다시 저장해 주세요.',error instanceof Error?error.message:'연결 상태를 확인하세요.'];status.textContent='저장 실패 · 입력 보관 중';}
+  finally{busy=false;render();}
+}
+function removeRaw(kind,id){for(const key of raw.keys()){const [k,i]=JSON.parse(key);if(k===kind&&i===id||kind==='expense'&&k==='installment'&&i.split('/')[0]===id)raw.delete(key);}}
+function complete(ref){const event=m().events.find(e=>e.reference?.kind===ref.kind&&e.reference.id===ref.id);if(!event)return;
+  if(ref.kind==='settlement'){const key={debt:'debtPaid',saleFee:'saleFeePaid',saleOther:'saleOtherPaid',refund:'refundPaid'}[ref.id];plan.property[key]+=event.amount;}
+  else if(ref.kind==='loan'){current()[ref.id+'Received']=(current()[ref.id+'Received']||0)+event.amount;current()[ref.id+'ActualDate']=todaySeoul();}
+  else{const row=target(ref.kind,ref.id);if(ref.kind==='asset'){row.actual+=event.amount;if(row.source==='현금화')row.value=left(row.value,event.amount);}else row.paid+=event.amount;row.actualDate=todaySeoul();}
+}
+$('asset-app').addEventListener('click',async event=>{const control=event.target.closest('[data-action]');if(!control||busy)return;const {action,key}=control.dataset;
+  if(action==='tab'){if(editing&&!confirm('저장하지 않은 변경사항을 취소하고 이동할까요?'))return;if(editing)cancel();section=Number(key);errors=[];render();return;}
+  if(action==='edit'){begin();return;}if(action==='cancel'){cancel();return;}if(action.startsWith('save')){await save(action==='save-local'?'local':action==='save-remote'?'remote':undefined);return;}
+  if(!editing||readOnly)return;
+  if(action.startsWith('delete-')){if(!confirm('이 항목을 삭제하거나 남은 계획을 취소할까요? 이미 처리한 내역은 보존됩니다.'))return;const kind=action.slice(7),row=target(kind,key);
+    if(kind==='installment'){const [parent,child]=key.split('/');if(row.paid)return;plan.expenses.find(r=>r.id===parent).installments=plan.expenses.find(r=>r.id===parent).installments.filter(r=>r.id!==child);}
+    else if(kind==='expense'&&expensePaid(row))row.archived=true;
+    else if(kind==='payment'&&row.paid)return;
+    else if(kind==='asset'&&row.actual)row.archived=true;
+    else{const collection={expense:'expenses',payment:'payments',asset:'assets',scenario:'scenarios'}[kind];if(kind==='scenario'&&plan.scenarios.length===1)return;plan[collection]=plan[collection].filter(r=>r.id!==key);if(kind==='asset')for(const s of plan.scenarios)delete s.uses[key];}
+    removeRaw(kind,key);
+  }else if(action==='add-expense')plan.expenses.push({id:newId(),category:key,label:'새 항목',amount:0,budget:0,forecast:null,contract:null,rate:0,paid:0,installments:[],vendor:'',status:'검토 중',budgetGroup:'',date:'',actualDate:'',closingDue:''});
+  else if(action==='add-payment')plan.payments.push({id:newId(),side:key,stage:'잔금',label:'새 일정',amount:0,paid:0,date:'',actualDate:''});
+  else if(action==='add-installment')target('expense',key).installments.push({id:newId(),label:'분할 지급',amount:0,paid:0,date:'',actualDate:''});
+  else if(action==='add-asset'){const id=newId();plan.assets.push({id,label:key==='보유 현금'?'새 계좌':'새 자산',type:'예금',source:key,value:0,forecast:0,actual:0,overlap:0,date:'',actualDate:'',note:''});current().uses[id]={mode:'전액 사용',amount:0};}
+  else if(action==='use-pricing'){const row=target('expense',key);delete row.amount;removeRaw('expense',key);}
+  else if(action==='add-scenario'||action==='copy-scenario'){const s=action==='copy-scenario'?{...structuredClone(current()),id:newId(),name:current().name+' 복제'}:newScenario('새 계획');plan.scenarios.push(s);active=s.id;}
+  else if(action==='complete')complete(JSON.parse(key));
+  else if(action==='unlink')current().loan=null;
+  else if(action==='link'){try{const draft=JSON.parse(sessionStorage.getItem('asset-funding-draft'));if(!draft)throw Error();current().loan=draft;current().bankPrincipal=draft.bank.amount;current().companyPrincipal=draft.company.amount;}catch{errors=['기존 대출 계산기에서 대출안을 먼저 가져오세요.'];}}
+  render();
+});
+function backupControls(){const controls=document.createElement('div');controls.className='asset-tools';controls.innerHTML='<button type="button">전체 백업</button><button type="button">백업 복원</button><input type="file" accept=".json" hidden>';
+  const [download,restore,input]=controls.children;download.onclick=()=>{const calculator={};if(!demo)for(const [i,key] of loanStorageKeys.entries()){try{calculator[i===0?'list':'sets']=JSON.parse(localStorage.getItem(key));}catch{}}
+    const blob=new Blob([encodeAssetBackup(saved,demo,calculator)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='family-plan-'+todaySeoul()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  restore.onclick=()=>{if(!editing&&!readOnly)input.click();};
+  input.onchange=async()=>{const file=input.files[0];input.value='';if(!file||file.size>5e6)return;try{const backup=decodeAssetBackup(await file.text(),demo);if(backup.plan.calculationVersion!==3){alert('이전 백업은 원본을 보존한 뒤 데이터 전환 검토가 필요합니다. 현재 계획은 변경하지 않았습니다.');return;}if(!confirm('백업을 편집 초안으로 불러올까요? 저장 전까지 공유 계획은 바뀌지 않습니다. 대출 계산기 저장값은 유지합니다.'))return;plan=backup.plan;editing=true;raw.clear();errors=[];render();}catch{alert('백업 파일을 확인하세요. 현재 데이터는 유지됩니다.');}};
+  $('asset-account').append(controls);
+}
+async function start(){let repository;
+  if(demo){const {previewPlan}=await import('./asset-preview.js');let store;try{store=JSON.parse(localStorage.getItem(demoKey));}catch{}store??={plan:previewPlan(),revision:0};
+    repository={async read(){try{return JSON.parse(localStorage.getItem(demoKey))||structuredClone(store);}catch{return structuredClone(store);}},async write(next,revision){const latest=await this.read();if(latest.revision!==revision)return null;const result={plan:next,revision:revision+1};localStorage.setItem(demoKey,JSON.stringify(result));store=result;return result.revision;}};
+    $('asset-version').hidden=false;$('asset-version').textContent='가상 데이터 · 검수용';
+  }else{({auth:db}=await import('./supabase-client.js'));const {data:{user}}=await db.auth.getUser();if(!user){$('asset-login').hidden=false;$('asset-login-form').onsubmit=async event=>{event.preventDefault();const f=event.target,b=f.querySelector('button');b.disabled=true;const {error}=await db.auth.signInWithPassword({email:f.elements.email.value,password:f.elements.password.value});f.elements.password.value='';b.disabled=false;if(error)$('asset-login-status').textContent='로그인 정보를 확인하세요.';else location.reload();};return;}
+    repository={async read(){const {data,error}=await db.from('household_asset_live_plan').select('plan,revision').eq('id',1).maybeSingle();if(error||!data)throw Error('계획 접근 불가');return {plan:normalizePlan(data.plan),revision:data.revision};},async write(next,revision){if(next.calculationVersion!==3)throw Error('전환 승인 필요');const {data,error}=await db.rpc('save_household_cashflow',{submitted:next,expected_revision:revision,client_version:3});if(error)throw error;return data;}};
+    const logout=document.createElement('button');logout.textContent='로그아웃';logout.onclick=async()=>{if(editing&&!confirm('저장하지 않은 변경을 취소하고 로그아웃할까요?'))return;await db.auth.signOut();location.reload();};$('asset-account').append(logout);
+  }
+  session=createPlanSession(repository);saved=await session.load();readOnly=saved.calculationVersion!==3;plan=readOnly?prepareCurrentPlan(saved):structuredClone(saved);
+  $('asset-app').hidden=false;status.textContent=demo?'가상 데이터 · 이 브라우저 저장':'공유 계획 불러옴';backupControls();render();
+}
+window.addEventListener('beforeunload',event=>{if(editing||busy){event.preventDefault();event.returnValue='';}});
+start().catch(()=>{$('asset-login').hidden=false;$('asset-login-form').hidden=true;$('asset-login-status').textContent='공유 계획을 불러올 수 없습니다. 로그인 권한과 연결을 확인하세요.';});
