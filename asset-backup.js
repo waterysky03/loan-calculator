@@ -44,6 +44,7 @@ function validPlan(plan) {
       !optional(plan.reserve,numeric) || !Array.isArray(plan.notes) || !plan.notes.every(string)) return false;
   if (![undefined,3].includes(plan.calculationVersion) || !optional(plan.cashConfirmedAt,dateField) ||
       !optional(plan.cashNeedsReview,v=>typeof v==='boolean')) return false;
+  if (!optional(plan.cashReviewReasons,v=>Array.isArray(v)&&v.every(string))) return false;
   const p = plan.property;
   return fields(p,['sale','purchase','debt','saleFee','saleOther','saleConsumed','refund','debtPaid','saleFeePaid','saleOtherPaid','refundPaid']) &&
     dateField(p.settlementDate) && dateField(p.refundDate) && Object.values(plan.categoryBudgets).every(numeric) &&

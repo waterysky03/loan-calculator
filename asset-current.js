@@ -57,6 +57,19 @@ export function transactionFingerprint(plan) {
     loans:plan.scenarios.map(s=>[s.id,s.bankReceived||0,s.companyReceived||0]).sort()});
 }
 
+export function cashReviewReasons(before,after) {
+  const entries=p=>[
+    ...[['debtPaid','기존 대출 상환'],['saleFeePaid','매도 중개보수'],['saleOtherPaid','기타 매도 비용'],['refundPaid','환급']].map(([k,label])=>[k,label,p.property[k]]),
+    ...p.payments.map(r=>['payment:'+r.id,r.side+' '+r.stage,r.paid]),
+    ...p.expenses.map(r=>['expense:'+r.id,r.label,expensePaid(r)]),
+    ...p.assets.filter(r=>r.source!=='보유 현금').map(r=>['asset:'+r.id,r.label,r.actual]),
+    ...p.scenarios.flatMap(s=>['bank','company'].map(k=>['loan:'+s.id+':'+k,s.name+' '+(k==='bank'?'은행':'회사')+' 대출',s[k+'Received']||0]))
+  ];
+  const old=new Map(entries(before).map(([id,label,n])=>[id,{label,n}]));
+  const next=new Map(entries(after).map(([id,label,n])=>[id,{label,n}]));
+  return [...new Set([...old.keys(),...next.keys()])].filter(id=>(old.get(id)?.n||0)!==(next.get(id)?.n||0)).map(id=>(next.get(id)||old.get(id)).label+'의 받은·지급한 금액이 변경되었습니다.');
+}
+
 export function projectCurrent(plan,scenario=plan.scenarios[0],today=todaySeoul()) {
   const p=plan.property, events=[],historical=[],warnings=validateCurrentPlan(plan);
   const add=(date,label,amount,direction,reference=null,closingDue=false)=>{if(amount>0)events.push({date:date||'',label,amount,direction,reference,closingDue});};
