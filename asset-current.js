@@ -39,7 +39,7 @@ export function validateCurrentPlan(plan) {
   }
   for(const row of plan.expenses) {
     if(duplicatePurchaseCost(plan,row)) errors.push(`‘${row.label}’은 주택 지급 일정에도 있습니다. 부대비용 항목을 확인하세요.`);
-    if(!row.archived && row.amount != null && row.amount < expensePaid(row)+sum(row.installments,i=>left(i.amount,i.paid))) errors.push(`‘${row.label}’의 금액보다 지급 내역이 큽니다.`);
+    if(!row.archived && row.amount != null && row.amount < expensePaid(row)+(row.category==='거래비용'?sum(row.installments,i=>left(i.amount,i.paid)):0)) errors.push(`‘${row.label}’의 금액보다 지급 내역이 큽니다.`);
     if(row.installments.some(i=>i.paid>i.amount)) errors.push(`‘${row.label}’의 분할 지급액이 예정 금액을 넘습니다.`);
   }
   for(const s of plan.scenarios) {

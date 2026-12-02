@@ -12,6 +12,7 @@ async function boot(state){const w=new Window({url:'http://isolated.invalid/asse
 const q=s=>document.querySelector(s);
 const click=(action,keyValue)=>{const nodes=[...document.querySelectorAll(`[data-action="${action}"]`)];const el=keyValue===undefined?nodes[0]:nodes.find(n=>n.dataset.key===keyValue);assert.ok(el,action);el.click();};
 const edit=(kind,name,value,id)=>{const el=q(`[data-kind="${kind}"][name="${name}"]${id?`[data-id="${id}"]`:''}`);assert.ok(el,name);el.value=value;el.dispatchEvent(new window.Event('input',{bubbles:true}));return el;};
+const editNote=(id,value)=>{const el=q(`textarea[data-id="${id}"]`);el.value=value;el.dispatchEvent(new window.Event('input',{bubbles:true}));};
 async function save(){click('save');for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));assert.equal(q('#asset-status').textContent,'저장 완료',q('#form-errors').textContent);}
 test('six menus, invalid input deletion/cancel, explicit save/reload, totals and paid archive',async()=>{
  const w=await boot();for(let i=0;i<6;i++){click('tab',String(i));assert.ok(q('h1').textContent);assert.ok(!q('#asset-page').textContent.includes('NaN'));}
@@ -42,4 +43,27 @@ test('missing cash is not confirmed as zero and registered zero is confirmed on 
 test('cash review notice appears only in relevant menus and remains one grouped notice',async()=>{
  const initial=previewPlan();initial.cashNeedsReview=true;initial.cashConfirmedAt='';initial.cashReviewReasons=['은행 대출의 받은·지급한 금액이 변경되었습니다.'];initial.expenses[0].date='';await boot(JSON.stringify({plan:initial,revision:0}));
  for(let i=0;i<6;i++){click('tab',String(i));assert.ok(document.querySelectorAll('[data-live="warnings"] .asset-notice').length<=1);if([1,3,5].includes(i))assert.equal(document.querySelectorAll('[data-live="warnings"] .asset-notice').length,0);}
+});
+
+for(const category of ['인테리어','이사','가전','가구'])test(category+': budget schedule CRUD, full/partial payments, cancel and fresh sessions',async()=>{
+ await boot();click('tab','3');click('edit');click('add-expense',category);
+ const row=[...document.querySelectorAll('[data-row]')].find(n=>n.querySelector('[name="label"]')?.value==='새 항목'),id=row.dataset.row;
+ edit('expense','label','가상 분할 계약',id);edit('expense','amount','15000000',id);edit('expense','costStatus','확정',id);editNote(id,'공사 내용\n가상 검증 메모');
+ const ids=[];for(const [label,amount,date] of [['계약금','2000000','2026-12-01'],['중도금','4000000','2027-01-15'],['잔금','6000000','']]){
+  click('add-installment',id);const inputs=[...q(`[data-row="${id}"]`).querySelectorAll('[data-kind="installment"][name="label"]')];const iid=inputs.at(-1).dataset.id;ids.push(iid);edit('installment','label',label,iid);edit('installment','amount',amount,iid);edit('installment','date',date,iid);
+ }
+ edit('installment','actualDate','2026-12-01',ids[0]);click('complete-budget-installment',ids[0]);edit('installment','paid','1000000',ids[1]);edit('installment','actualDate','2026-12-02',ids[1]);
+ assert.equal(q(`[data-row="${id}"] textarea`).value,'공사 내용\n가상 검증 메모');await save();let state=localStorage.getItem(key),saved=JSON.parse(state).plan,expense=saved.expenses.find(e=>e.id===id);
+ assert.equal(expense.installments[0].paid,2000000);assert.equal(expense.installments[1].paid,1000000);assert.equal(expense.installments[1].date,'2027-01-15');assert.equal(expense.installments[2].date,'');assert.equal(expense.note,'공사 내용\n가상 검증 메모');assert.equal(expense.costStatus,'확정');
+ click('tab','0');assert.ok(q('#asset-page').textContent.includes('12,350,000원'));click('tab','4');assert.ok(q('#asset-page').textContent.includes('가상 분할 계약 · 中'.replace('中','중도금')));
+ for(let n=0;n<2;n++){await boot(state);click('tab','3');assert.ok(q(`[data-row="${id}"]`).textContent.includes('2027-01-15'));assert.ok(q(`[data-row="${id}"]`).textContent.includes('가상 검증 메모'));}
+ click('edit');edit('installment','amount','7000000',ids[2]);edit('installment','date','2027-01-28',ids[2]);await save();state=localStorage.getItem(key);assert.equal(JSON.parse(state).plan.expenses.find(e=>e.id===id).installments[2].date,'2027-01-28');
+ click('edit');editNote(id,'취소할 메모');click('delete-installment',ids[2]);click('cancel');assert.equal(localStorage.getItem(key),state);
+ click('edit');edit('installment','amount','invalid',ids[2]);click('delete-installment',ids[2]);await save();expense=JSON.parse(localStorage.getItem(key)).plan.expenses.find(e=>e.id===id);assert.equal(expense.installments.length,2);
+ click('edit');click('delete-installment',ids[1]);await save();expense=JSON.parse(localStorage.getItem(key)).plan.expenses.find(e=>e.id===id);assert.equal(expense.installments[1].paid,1000000);assert.equal(expense.installments[1].amount,1000000);assert.equal(expense.installments[1].cancelledAmount,4000000);
+});
+
+test('budget schedule excess saves dates with visible discrepancy and no hidden pricing controls',async()=>{
+ const p=previewPlan();p.expenses[2].amount=3000000;await boot(JSON.stringify({plan:p,revision:0}));click('tab','3');click('edit');click('add-installment','e3');const id=q('[data-kind="installment"]').dataset.id;
+ edit('installment','amount','4000000',id);edit('installment','date','2027-01-16',id);assert.ok(q('[data-row="e3"]').textContent.includes('일정이 총 비용을 초과한 금액'));assert.equal(q('[data-action="use-pricing"]'),null);assert.equal(q('[name="rate"]'),null);await save();assert.equal(JSON.parse(localStorage.getItem(key)).plan.expenses[2].installments[0].date,'2027-01-16');
 });
