@@ -1,3 +1,4 @@
+import {renderAssetView,assetIcon} from './asset-view.js';
 import {normalizePlan,project,budgetSummary,groupOf,expenseProjected,expensePaid,loanPrincipals,stages,categories,assetSources,assetTypes,newId,newScenario,won,left,sum,todaySeoul} from './asset-model.js';
 import {prepareCurrentPlan,currentAssetFunding,validateCurrentPlan,transactionFingerprint,cashReviewReasons} from './asset-current.js';
 import {createPlanSession} from './asset-session.js';
@@ -7,7 +8,8 @@ import {simulate} from './engine.js';
 import {budgetExpenseSummary} from './asset-budget.js';
 const $=id=>document.getElementById(id),page=$('asset-page'),status=$('asset-status');
 const demo=new URLSearchParams(location.search).has('demo');
-const names=['대시보드','부동산','현금자산','이사·인테리어 예산','입출금 일정','대출·조달 계획'];
+let scheduleFilter='upcoming',editFocus='',editScope='';
+const names=['대시보드','부동산','현금자산','이사·인테리어 예산','지급 일정','대출·조달 계획'];
 let saved,plan,session,db,active,editing=false,busy=false,readOnly=false,section=0,errors=[],raw=new Map(),conflict=false;
 const demoKey='household-asset-cashflow-review-v1';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -56,7 +58,7 @@ function budgetRows(category){
         `<h4>${esc(i.label)} <span class="asset-badge">${i.paid>=i.amount&&i.amount>0?'지급 완료':i.paid?'부분 지급':'지급 예정'}</span></h4>`+list([['지급 예정 금액',i.amount],['지급 예정일',i.date||'미정'],['실제 지급 금액',i.paid],['실제 지급일',i.actualDate||'미정'],['앞으로 지급할 금액',left(i.amount,i.paid)]])}${i.cancelledAmount!=null?'<p class="asset-muted">취소 전 예정 금액: '+won(i.cancelledAmount)+' · 지급 이력 보존</p>':''}</div>`;}).join('');
       const note=editing?`<label class="budget-note-label">상세 내용 및 메모<textarea data-kind="expense" data-id="${esc(row.id)}" name="note" maxlength="2000" rows="3">${esc(row.note||'')}</textarea></label>`:`<p class="budget-note">${esc(row.note||'메모 없음')}</p>`;
       const legacy=(row.paid||row.date||row.actualDate||row.vendor||row.forecast!=null||row.contract!=null||row.rate)?detail('legacy-'+row.id,'이전 입력 내역 (보존)',list([['기존 업체명',row.vendor||''],['초기 예상액',row.budget],['받은 견적',row.forecast??'미등록'],['확정 금액',row.contract??'미등록'],['매수가 대비 비율',String(row.rate||0)+'%'],['기존 상태',row.status||'']])+(editing?fields(money('expense',row.id,'paid','기존 일정 외 지급액',row.paid)+date('expense',row.id,'actualDate','기존 지급일',row.actualDate)+date('expense',row.id,'date','미등록 차액의 기존 예정일',row.date)):list([['기존 일정 외 지급액',row.paid],['기존 지급일',row.actualDate||'미정'],['미등록 차액의 기존 예정일',row.date||'미정']]))):'';
-      return `<article class="expense-item budget-expense" data-row="${esc(row.id)}">${basic}${summary}${note}<h4>지급 일정</h4>${installments||'<p class="asset-muted">일정 미등록 · 남은 비용은 최종 자금계획에 포함됩니다.</p>'}${editing?btn('지급 일정 추가','add-installment',row.id):''}${legacy}${editing?btn(x.paid?'남은 계획 취소·보관':'항목 삭제','delete-expense',row.id,'danger'):''}</article>`;
+      return `<article class="expense-item budget-expense" data-row="${esc(row.id)}">${basic}${detail('budget-check-'+row.id,'지급 합계·자동 계산 상세',summary)}${note}<h4>지급 일정</h4>${installments||'<p class="asset-muted">일정 미등록 · 남은 비용은 최종 자금계획에 포함됩니다.</p>'}${editing?btn('지급 일정 추가','add-installment',row.id):''}${legacy}${editing?btn(x.paid?'남은 계획 취소·보관':'항목 삭제','delete-expense',row.id,'danger'):''}</article>`;
     }).join('')+(editing?btn('항목 추가','add-expense',category):'');
 }
 function cash(){const x=m(),s=current();return panel('현재 잔액',`<p>${plan.cashConfirmedAt?'마지막 확인: '+esc(plan.cashConfirmedAt):'현재 잔액 미확인'}</p>${list([['이 계획에 사용할 현재 보유자금',x.cashRegistered?x.opening:'미등록']])}${editing?'<p class="asset-muted">이미 입금된 매도대금·대출금·매각대금을 포함한 현재 잔액을 입력하세요.</p>':''}`)+['보유 현금','현금화','기타 조달','확인 보류'].map(source=>{const rows=plan.assets.filter(a=>a.source===source);if(!rows.length&&!editing&&source==='확인 보류')return '';
@@ -67,18 +69,49 @@ function loan(){const x=m(),s=current(),principal=loanPrincipals(s);let quote=''
 
 const screens=[dashboard,property,cash,budget,schedule,loan];
 function render(){
-  const open=[...page.querySelectorAll('details[open]')].map(e=>e.dataset.open);
-  $('asset-tabs').innerHTML=names.map((n,i)=>btn(n,'tab',i,i===section?'selected':'')).join('');
-  page.innerHTML=`<header class="asset-page-head asset-flex"><h1>${names[section]}</h1><div class="asset-tools">${[0,2,4,5].includes(section)?`<label>자금계획<select id="scenario-choice">${plan.scenarios.map(s=>`<option value="${esc(s.id)}" ${s.id===current().id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}${!editing&&!readOnly&&section!==0?btn('편집','edit','','primary'):''}</div></header>`+
-    (readOnly?'<p class="asset-notice">이 계획은 기존 기록입니다. 데이터 전환 승인 전에는 조회만 가능합니다.</p>':'')+
-    `<div id="form-errors" role="alert">${errors.map(e=>`<p class="asset-notice">${esc(e)}</p>`).join('')}</div>`+
-    `<div data-live="warnings">${notices()}</div>`+screens[section]()+
-    (editing?`<div class="asset-editbar"><span>${busy?'저장 중…':'저장 전 변경사항'}</span>${btn('취소','cancel')}${btn('변경사항 저장','save','','primary')}${conflict?btn('충돌한 항목에 내 수정 사용','save-local')+btn('충돌한 항목에 공유값 사용','save-remote'):''}</div>`:'');
+  const previousDialog=page.querySelector('dialog'),scroll=previousDialog?.querySelector('.editor-body')?.scrollTop||0;
+  const open=[...page.querySelectorAll('details[open]')].map(e=>e.dataset.open).filter(Boolean);
+  const shortNames=['홈','부동산','현금자산','예산','지급 일정','대출'];
+  $('asset-tabs').innerHTML=names.map((n,i)=>btn(`<span class="nav-icon" aria-hidden="true">${assetIcon(['dashboard','property','cash','budget','schedule','loan'][i])}</span><span class="nav-full">${n}</span><span class="nav-short">${shortNames[i]}</span>`,'tab',i,i===section?'selected':'')).join('');
+  const chooser=`<label class="scenario-picker">자금계획<select id="scenario-choice" ${editing?'disabled':''}>${plan.scenarios.map(s=>`<option value="${esc(s.id)}" ${s.id===current().id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`;
+  const noticesHTML=`<div data-live="warnings">${notices()}</div>`;
+  const errorHTML=`<div id="form-errors" role="alert">${errors.map(e=>`<p class="asset-notice">${esc(e)}</p>`).join('')}</div>`;
+  page.innerHTML=`<div class="view-shell" ${editing?'inert':''}>${chooser}${readOnly?'<p class="asset-notice">기존 기록 · 조회 전용</p>':''}${editing?'':noticesHTML+errorHTML}${renderAssetView(editing?saved:plan,current(),section,scheduleFilter,editing)}</div>`+
+    (editing?`<dialog id="asset-editor-dialog" aria-labelledby="editor-title"><header><h2 id="editor-title">${names[section]} 편집</h2>${btn('닫기','cancel','','icon-button')}</header><div class="editor-body">${errorHTML}${noticesHTML}${screens[section]()}</div><div class="asset-editbar"><span>${busy?'저장 중…':'저장 전 변경사항'}</span>${btn('취소','cancel')}${btn('변경사항 저장','save','','primary')}${conflict?btn('충돌한 항목에 내 수정 사용','save-local')+btn('충돌한 항목에 공유값 사용','save-remote'):''}</div></dialog>`:'');
   for(const el of page.querySelectorAll('details'))el.open=open.includes(el.dataset.open);
   for(const el of page.querySelectorAll('input[data-kind],textarea[data-kind]')){const v=raw.get(token(el.dataset.kind,el.dataset.id,el.name));if(v){el.value=v.value;el.setCustomValidity(v.error||'');}}
-  page.inert=busy;
+  if(readOnly)for(const b of page.querySelectorAll('[data-action="edit"]'))b.disabled=true;
+  const dialog=page.querySelector('dialog');
+  if(dialog){
+    dialog.showModal();dialog.addEventListener('cancel',event=>{event.preventDefault();if(!busy)cancel();});
+    const body=dialog.querySelector('.editor-body');scopeEditor(body);body.scrollTop=scroll;
+    if(editFocus){let node;if(editFocus.startsWith('expense:'))node=dialog.querySelector(`[data-row="${CSS.escape(editFocus.slice(8))}"]`);else if(editFocus.startsWith('asset:'))node=dialog.querySelector(`[data-id="${CSS.escape(editFocus.slice(6))}"]`);else if(editFocus==='buy')node=dialog.querySelector('[name="purchase"]');else if(editFocus==='sale')node=dialog.querySelector('[name="sale"]');else if(editFocus==='scenario')node=dialog.querySelector('[data-kind="scenario"]');else if(editFocus.startsWith('category:'))node=dialog.querySelector(`[name="${CSS.escape(editFocus.slice(9))}"]`);else if(editFocus.startsWith('new:'))node=[...dialog.querySelectorAll('[data-action="add-expense"]')].find(b=>b.dataset.key===editFocus.slice(4));
+      if(node){let parent=node.closest('details');while(parent){parent.open=true;parent=parent.parentElement.closest('details');}node.scrollIntoView?.({block:'center'});}editFocus='';
+    }
+    dialog.inert=busy;
+  }
+  $('asset-tabs').inert=busy;
 }
+
 function refresh(){const template=document.createElement('template');template.innerHTML=screens[section]();for(const node of page.querySelectorAll('[data-live]')){const next=[...template.content.querySelectorAll('[data-live]')].find(n=>n.dataset.live===node.dataset.live);if(next)node.innerHTML=next.innerHTML;}}
+function scopeEditor(body){
+  const cards=[...body.querySelectorAll('.asset-card')];
+  if(editScope==='sale'||editScope==='buy'||editScope==='costs'){
+    const title=editScope==='sale'?'주택 매도':editScope==='buy'?'주택 매수':'매수 부대비용';
+    for(const card of cards)card.hidden=card.querySelector('h2')?.textContent!==title;
+  }else if(editScope.startsWith('expense:')||editScope.startsWith('asset:')){
+    const expense=editScope.startsWith('expense:'),id=editScope.slice(expense?8:6);
+    const item=expense?body.querySelector(`[data-row="${CSS.escape(id)}"]`):body.querySelector(`[data-kind="asset"][data-id="${CSS.escape(id)}"]`)?.closest('.expense-item');
+    if(item){const card=item.closest('.asset-card');for(const other of cards)other.hidden=other!==card;for(const child of card.children)child.hidden=child!==item;}else{for(const card of cards)card.hidden=true;body.insertAdjacentHTML('beforeend','<p class="asset-muted">항목 삭제·보관을 저장할 준비가 됐습니다. 취소하면 기존 항목이 유지됩니다.</p>');}
+  }else if(editScope==='budget'){
+    for(const card of cards)for(const child of card.children)if(!child.matches('h2,.asset-fields'))child.hidden=true;
+  }else if(editScope.startsWith('category:')||editScope.startsWith('new:')){
+    const name=editScope.slice(editScope.indexOf(':')+1);
+    for(const card of cards)card.hidden=card.querySelector('h2')?.textContent!==name;
+  }else if(editScope==='scenario'){
+    for(const card of cards)card.hidden=card.querySelector('h2')?.textContent!=='시나리오';
+  }
+}
 function target(kind,id){if(kind==='property')return plan.property;if(kind==='budget')return plan;if(kind==='category')return plan.categoryBudgets;if(kind==='use')return current().uses[id]??={mode:'미사용',amount:0};if(kind==='installment'){const [parent,child]=id.split('/');return plan.expenses.find(r=>r.id===parent)?.installments.find(r=>r.id===child);}return ({payment:plan.payments,expense:plan.expenses,asset:plan.assets,scenario:plan.scenarios})[kind]?.find(r=>r.id===id);}
 function input(event){const el=event.target;if(!editing||busy||!el.dataset.kind||event.isComposing)return;formatMoneyInput(event);el.setCustomValidity('');let value=el.value,error='';
   if(el.matches('[data-money]')){const v=value.normalize('NFKC').replace(/[,\s]/g,'');if(!/^\d*$/.test(v)||Number(v)>1e12)error='0원 이상 1조원 이하의 숫자를 입력하세요.';value=v===''&&el.hasAttribute('data-optional')?null:Number(v);}
@@ -95,11 +128,11 @@ function input(event){const el=event.target;if(!editing||busy||!el.dataset.kind|
 }
 page.addEventListener('input',input);page.addEventListener('compositionend',input);
 page.addEventListener('change',event=>{if(event.target.id==='scenario-choice'){if(editing){event.target.value=current().id;return;}active=event.target.value;render();}else input(event);});
-function begin(){plan=structuredClone(saved);editing=true;errors=[];raw.clear();render();}
+function begin(focus=''){editFocus=focus;editScope=focus;plan=structuredClone(saved);editing=true;errors=[];raw.clear();render();}
 function cancel(){plan=structuredClone(saved);editing=false;errors=[];raw.clear();conflict=false;render();status.textContent='변경사항을 취소했습니다';}
 async function save(choice){
   const invalid=[...page.querySelectorAll('input[data-kind],textarea[data-kind]')].find(e=>!e.checkValidity());
-  if(invalid){let details=invalid.closest('details');while(details){details.open=true;details=details.parentElement.closest('details');}invalid.reportValidity();return;}
+  if(invalid){let parent=invalid.parentElement;while(parent&&parent!==page){parent.hidden=false;if(parent.matches('details'))parent.open=true;parent=parent.parentElement;}invalid.reportValidity();return;}
   if([...raw.values()].some(v=>v.error)){errors=['입력 중인 항목을 확인하세요. 변경을 버리려면 취소를 누르세요.'];render();return;}
   errors=validateCurrentPlan(plan);if(errors.length){render();return;}
   if(section!==2&&transactionFingerprint(plan)!==transactionFingerprint(saved)){
@@ -121,8 +154,10 @@ function complete(ref){const event=m().events.find(e=>e.reference?.kind===ref.ki
   else{const row=target(ref.kind,ref.id);if(ref.kind==='asset'){row.actual+=event.amount;if(row.source==='현금화')row.value=left(row.value,event.amount);}else row.paid+=event.amount;row.actualDate=todaySeoul();}
 }
 $('asset-app').addEventListener('click',async event=>{const control=event.target.closest('[data-action]');if(!control||busy)return;const {action,key}=control.dataset;
-  if(action==='tab'){if(editing&&!confirm('저장하지 않은 변경사항을 취소하고 이동할까요?'))return;if(editing)cancel();section=Number(key);errors=[];render();return;}
-  if(action==='edit'){begin();return;}if(action==='cancel'){cancel();return;}if(action.startsWith('save')){await save(action==='save-local'?'local':action==='save-remote'?'remote':undefined);return;}
+  if(action==='filter'){scheduleFilter=key;render();return;}
+  if(action==='nav'){const index=['dashboard','property','cash','budget','schedule','loan'].indexOf(key);if(index<0)return;if(editing)return;section=index;render();window.scrollTo(0,0);return;}
+  if(action==='tab'){if(editing&&!confirm('저장하지 않은 변경사항을 취소하고 이동할까요?'))return;if(editing)cancel();section=Number(key);errors=[];render();window.scrollTo(0,0);return;}
+  if(action==='edit'){if(readOnly)return;begin(key);return;}if(action==='cancel'){cancel();return;}if(action.startsWith('save')){await save(action==='save-local'?'local':action==='save-remote'?'remote':undefined);return;}
   if(!editing||readOnly)return;
   if(action.startsWith('delete-')){if(!confirm('이 항목을 삭제하거나 남은 계획을 취소할까요? 이미 처리한 내역은 보존됩니다.'))return;const kind=action.slice(7),row=target(kind,key);
     if(kind==='installment'){const [parent,child]=key.split('/');if(row.paid){if(section!==3)return;row.cancelledAmount??=row.amount;row.amount=row.paid;}else plan.expenses.find(r=>r.id===parent).installments=plan.expenses.find(r=>r.id===parent).installments.filter(r=>r.id!==child);}

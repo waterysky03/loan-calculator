@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>우리집 자산관리</title>
 <link rel="stylesheet" href="./asset.css">
+<link rel="stylesheet" href="./asset-ui.css">
 </head>
 <body>
 <main class="asset-shell">
@@ -19,10 +20,10 @@
     <p id="asset-login-status" role="status"></p>
   </section>
   <div id="asset-app" hidden>
+<aside class="rail"><div class="brand"><span class="brand-icon">⌂</span><span>우리집<small>FAMILY FINANCE</small></span></div><p class="nav-label">가족 자금계획</p><nav class="asset-tabs" aria-label="자산관리 메뉴" id="asset-tabs"></nav><div class="rail-bottom">가족과 함께 관리하는 자금계획</div></aside>
     <header class="asset-top"><strong>우리집 자산관리 <span id="asset-version" class="asset-badge" hidden>검토판 v3</span></strong>
-      <div class="asset-account"><small id="asset-status" role="status"></small><div id="asset-account"></div></div>
+      <div class="asset-account"><small id="asset-status" role="status"></small><details class="account-menu"><summary aria-label="계획 관리">•••</summary><div id="asset-account"></div></details></div>
     </header>
-    <nav class="asset-tabs" aria-label="자산관리 메뉴" id="asset-tabs"></nav>
     <div class="asset-savebar" id="asset-savebar">
       <button id="asset-retry" hidden>다시 시도</button>
       <div id="asset-resolve" hidden>
