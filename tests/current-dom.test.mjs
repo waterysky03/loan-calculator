@@ -67,3 +67,11 @@ test('budget schedule excess saves dates with visible discrepancy and no hidden 
  const p=previewPlan();p.expenses[2].amount=3000000;await boot(JSON.stringify({plan:p,revision:0}));click('tab','3');click('edit');click('add-installment','e3');const id=q('[data-kind="installment"]').dataset.id;
  edit('installment','amount','4000000',id);edit('installment','date','2027-01-16',id);assert.ok(q('[data-row="e3"]').textContent.includes('일정이 총 비용을 초과한 금액'));assert.equal(q('[data-action="use-pricing"]'),null);assert.equal(q('[name="rate"]'),null);await save();assert.equal(JSON.parse(localStorage.getItem(key)).plan.expenses[2].installments[0].date,'2027-01-16');
 });
+
+test('budget-only spending reaches dashboard and undated schedule, then is replaced by saved costs',async()=>{
+ const p=previewPlan();p.categoryBudgets.가전=3000000;await boot(JSON.stringify({plan:p,revision:0}));
+ assert.ok(q('#asset-page').textContent.includes('21,350,000원'));click('tab','4');assert.ok(q('#asset-page').textContent.includes('가전 · 배정 예산 (지급 일정 미등록)'));
+ click('tab','3');click('edit');click('add-expense','가전');const id=[...document.querySelectorAll('[data-row]')].find(n=>n.querySelector('[name="label"]')?.value==='새 항목').dataset.row;
+ edit('expense','amount','2000000',id);await save();const state=localStorage.getItem(key);await boot(state);assert.ok(q('#asset-page').textContent.includes('22,350,000원'));assert.ok(q('#asset-page').textContent.includes('12,350,000원'));
+ click('tab','4');assert.ok(!q('#asset-page').textContent.includes('가전 · 배정 예산 (지급 일정 미등록)'));assert.equal(JSON.parse(state).plan.categoryBudgets.가전,3000000);
+});
