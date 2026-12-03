@@ -1,4 +1,4 @@
-import {sum,left,expensePaid,expenseProjected,loanPrincipals,todaySeoul,categories,normalizePlan,groupOf} from './asset-model.js';
+import {sum,left,expensePaid,expenseProjected,loanPrincipals,todaySeoul,categories,normalizePlan,groupOf,budgetSummary} from './asset-model.js';
 
 // Pure, explicit conversion: never called by a production read or save.
 export function prepareCurrentPlan(source) {
@@ -111,6 +111,16 @@ export function projectCurrent(plan,scenario=plan.scenarios[0],today=todaySeoul(
       if(!row.archived)add(item.date,row.label+' · '+item.label,left(item.amount,item.paid),'out',{kind:'installment',id:row.id+'/'+item.id},(item.closingDue||row.closingDue)==='예');
     }
     if(!row.archived)add(row.date,row.label,left(total-paid,sum(row.installments,i=>left(i.amount,i.paid))),'out',{kind:'expense',id:row.id},row.closingDue==='예');
+  }
+  // A category's budget is a fallback, never a top-up to registered costs.
+  // Keep it undated and derived: no synthetic records are written to the plan.
+  for(const category of categories.filter(c=>c!=='거래비용')) {
+    const summary=budgetSummary(plan,category);
+    if(summary.estimated===0) {
+      const remaining=left(summary.budget,summary.paid);
+      uses[category]=remaining;
+      add('',category+' · 배정 예산 (지급 일정 미등록)',remaining,'out');
+    }
   }
   const incoming=sum(events.filter(e=>e.direction==='in'),e=>e.amount),outgoing=sum(events.filter(e=>e.direction==='out'),e=>e.amount);
   const balance=opening+incoming-outgoing,target=plan.reserve??sum(plan.expenses.filter(r=>r.category==='예비비'),r=>r.budget);

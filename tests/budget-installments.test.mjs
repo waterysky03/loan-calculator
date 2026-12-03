@@ -15,7 +15,8 @@ export function contract(category='인테리어'){
 }
 for(const category of ['인테리어','이사','가전','가구','기타'])test(category+': schedules, unallocated costs, budget and closing dates reconcile',()=>{
  const p=previewPlan();p.expenses=[contract(category)];p.categoryBudgets[category]=17000000;
- const r=p.expenses[0],x=budgetExpenseSummary(r,p.property.purchase,'2027-01-20'),base=calc({...p,expenses:[]}),result=calc(p);
+ // Compare with a baseline having neither costs nor allocated budgets.
+ const r=p.expenses[0],x=budgetExpenseSummary(r,p.property.purchase,'2027-01-20'),base=calc({...p,expenses:[],categoryBudgets:{}}),result=calc(p);
  assert.equal(x.total,15000000);assert.equal(x.paid,2000000);assert.equal(x.scheduled,12000000);assert.equal(x.difference,3000000);assert.equal(x.unpaid,13000000);assert.equal(x.before,4000000);assert.equal(x.after,0);assert.equal(x.undated,9000000);
  assert.equal(base.balance-result.balance,13000000);assert.equal(base.closingBalance-result.closingBalance,4000000);assert.equal(result.flowBalance,result.balance);assert.equal(budgetSummary(p,category).delta,2000000);
  r.installments[1].paid=1000000;r.installments[1].actualDate='2026-12-02';p.assets[0].value-=1000000;assert.equal(calc(p).balance,result.balance);
