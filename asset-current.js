@@ -1,3 +1,4 @@
+import {remainingRealization} from './asset-realization.js';
 import {sum,left,expensePaid,expenseProjected,loanPrincipals,todaySeoul,categories,normalizePlan,groupOf,budgetSummary} from './asset-model.js';
 
 // Pure, explicit conversion: never called by a production read or save.
@@ -16,7 +17,7 @@ export function currentAssetFunding(asset,use) {
   // Keep non-sale exclusions. Realized proceeds already belong to account balances.
   const overlap = cash ? left(asset.overlap || 0,asset.saleOverlap || 0) : left(asset.overlap || 0,asset.actual || 0);
   const available = cash ? left(asset.value,overlap) : asset.source === '확인 보류' ? 0 :
-    left(asset.source === '현금화' ? Math.min(asset.value,left(asset.forecast,asset.actual)) : left(asset.forecast,asset.actual),overlap);
+    left(asset.source === '현금화' ? Math.min(asset.value,remainingRealization(asset)) : left(asset.forecast,asset.actual),overlap);
   const selected = use?.mode === '전액 사용' ? available : use?.mode === '일부 사용' ? Math.min(use.amount,available) : 0;
   return {now:cash ? selected : 0,future:cash ? 0 : selected,available,date:use?.legacyDate ?? asset.date};
 }
@@ -95,6 +96,7 @@ export function projectCurrent(plan,scenario=plan.scenarios[0],today=todaySeoul(
     funding[asset.source]+=f.now+f.future;opening+=f.now;potential+=left(f.available,f.now+f.future);
     add(f.date,asset.label,f.future,'in',{kind:'asset',id:asset.id});
     if(asset.source!=='보유 현금')record(asset.actualDate,asset.label,asset.actual,'in');
+    for(const entry of asset.realizations??[]) if(!entry.cancelled) record(entry.date,asset.label+' → '+entry.accountLabel,entry.received,'in');
   }
   const principal=loanPrincipals(scenario);
   const bank=left(principal.bank,scenario.bankReceived||0),company=left(principal.company,scenario.companyReceived||0),loan=bank+company;
