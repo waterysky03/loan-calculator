@@ -39,6 +39,13 @@ function validLoan(loan) {
       loan.car.rate <= 30 && Number.isInteger(loan.car.months) && loan.car.months >= 1 && loan.car.months <= 360);
 }
 
+const validRealization = row => ['partial','full'].includes(row.mode) &&
+  fields(row,['planned','received','credited']) && row.planned>0 && row.received>0 && [0,row.received].includes(row.credited) &&
+  string(row.accountId) && string(row.accountLabel) && string(row.note) && typeof row.included==='boolean' &&
+  !!row.date && dateField(row.date) && optional(row.cancelledAt,dateField) &&
+  optional(row.cancelled,v=>typeof v==='boolean') &&
+  (!row.credited || (string(row.creditVersion) && numeric(row.resultingBalance)));
+
 function validPlan(plan) {
   if (!object(plan) || plan.version !== 2 || !object(plan.property) || !object(plan.categoryBudgets) ||
       !optional(plan.reserve,numeric) || !Array.isArray(plan.notes) || !plan.notes.every(string)) return false;
@@ -49,7 +56,8 @@ function validPlan(plan) {
   return fields(p,['sale','purchase','debt','saleFee','saleOther','saleConsumed','refund','debtPaid','saleFeePaid','saleOtherPaid','refundPaid']) &&
     dateField(p.settlementDate) && dateField(p.refundDate) && Object.values(plan.categoryBudgets).every(numeric) &&
     rows(plan.assets,row => string(row.label) && assetSources.includes(row.source) &&
-      fields(row,['value','forecast','actual','overlap']) && optional(row.saleOverlap,numeric) && optional(row.archived,v=>typeof v==='boolean') && timing(row)) &&
+      fields(row,['value','forecast','actual','overlap']) && optional(row.saleOverlap,numeric) && optional(row.cashBalanceVersion,string) &&
+      optional(row.realizations,list=>rows(list,validRealization)) && optional(row.archived,v=>typeof v==='boolean') && timing(row)) &&
     rows(plan.payments,row => string(row.label) && ['매수','매도'].includes(row.side) && stages.includes(row.stage) &&
       fields(row,['amount','paid']) && timing(row)) &&
     rows(plan.expenses,row => string(row.label) && [...categories,'예비비'].includes(row.category) &&

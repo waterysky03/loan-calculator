@@ -1,3 +1,4 @@
+import {realizationHistory} from './asset-realization.js';
 import {mergePlans} from './asset-save.js';
 import {validateCurrentPlan,transactionFingerprint,cashReviewReasons} from './asset-current.js';
 import {encodeAssetBackup,decodeAssetBackup} from './asset-backup.js';
@@ -10,6 +11,10 @@ export function createPlanSession(repository) {
       for(let attempt=0;attempt<3;attempt++) {
         const remote=await repository.read();
         if(remote.plan.calculationVersion!==3)throw Error('계산 기준이 변경되었습니다. 새로고침하세요.');
+        if(remote.revision!==base.revision && (realizationHistory(draft)!==realizationHistory(base.plan) ||
+          realizationHistory(remote.plan)!==realizationHistory(base.plan))) {
+          throw Error('다른 기기에서 계획이 바뀌었습니다. 현금화와 계좌 잔액을 함께 보호하려면 새로고침 후 다시 확인하세요.');
+        }
         const merged=choice==='remote'?mergePlans(base.plan,remote.plan,draft):mergePlans(base.plan,draft,remote.plan);
         if(merged.conflicts.length&&!choice)return {conflicts:merged.conflicts};
         decodeAssetBackup(encodeAssetBackup(merged.plan,true),true);

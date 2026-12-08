@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {applyRealization} from '../asset-realization.js';
 import {previewPlan} from '../asset-preview.js';
 const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
 test('family RLS, old writer rejection, revision conflicts and unconverted plan rejection',async()=>{
 const db=new PGlite();
-await db.exec(`create role authenticated; create role anon; create schema auth;
+await db.exec(`create role authenticated; create role anon; create role service_role; create schema auth;
 create function auth.uid() returns text language sql stable as $$select current_setting('request.jwt.claim.sub',true)$$;
 grant usage on schema auth to authenticated;
 create table household_asset_members(user_id text primary key);
@@ -27,6 +28,20 @@ await assert.rejects(()=>db.exec('update household_asset_live_plan set revision=
 await db.exec("select set_config('request.jwt.claim.sub','member-b',false)");assert.equal((await save(1)).rows[0].revision,2);
 await db.exec("select set_config('request.jwt.claim.sub','outsider',false)");assert.equal((await db.query('select * from household_asset_live_plan')).rows.length,0);assert.equal((await save(2)).rows[0].revision,null);
 await db.exec('reset role; set role anon');await assert.rejects(()=>save(2),/permission denied/);await assert.rejects(()=>db.query('select * from household_asset_live_plan'),/permission denied/);
+await db.exec('reset role');
+await db.exec(await fs.readFile(new URL('../supabase/migrations/20261208144220_guard_cash_realization_writes.sql',import.meta.url),'utf8'));
+assert.equal((await db.query('select revision from private_household_release_backup.pre_realization_plan_20261208')).rows[0].revision,2);
+await db.exec("set role authenticated; select set_config('request.jwt.claim.sub','member-a',false)");
+assert.equal((await save(2)).rows[0].revision,3);
+const received=applyRealization(p,'a2',{mode:'partial',planned:1000,received:900,accountId:'a1',included:false,date:'2026-12-08'},'2026-12-08');
+const currentSave=rev=>db.query('select save_household_cashflow($1,$2,4) as revision',[JSON.stringify(received),rev]);
+assert.equal((await currentSave(3)).rows[0].revision,4);
+assert.equal((await currentSave(3)).rows[0].revision,null);
+await assert.rejects(()=>save(4),/현금화 이력을 보호/);
+await db.exec("select set_config('request.jwt.claim.sub','outsider',false)");
+assert.equal((await currentSave(4)).rows[0].revision,null);
 await db.exec('reset role; alter table household_asset_live_plan disable trigger household_cashflow_writer; update household_asset_live_plan set plan=plan-\'calculationVersion\'; alter table household_asset_live_plan enable trigger household_cashflow_writer; set role authenticated;');
-await db.exec("select set_config('request.jwt.claim.sub','member-a',false)");await assert.rejects(()=>save(2),/Refresh required/);await db.close();
+await db.exec("select set_config('request.jwt.claim.sub','member-a',false)");
+await assert.rejects(()=>currentSave(4),/Refresh required/);
+await db.close();
 });
