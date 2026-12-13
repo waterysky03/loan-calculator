@@ -304,7 +304,7 @@ async function start(){let repository;
     const logout=document.createElement('button');logout.textContent='로그아웃';logout.onclick=async()=>{if(editing&&!confirm('저장하지 않은 변경을 취소하고 로그아웃할까요?'))return;await db.auth.signOut();location.reload();};$('asset-account').append(logout);
   }
   session=createPlanSession(repository);saved=await session.load();readOnly=saved.calculationVersion!==3;plan=readOnly?prepareCurrentPlan(saved):structuredClone(saved);
-  $('asset-app').hidden=false;status.textContent=demo?'가상 데이터 · 이 브라우저 저장':'공유 계획 불러옴';backupControls();render();
+  $('asset-app').hidden=false;status.textContent=demo?'가상 데이터 · 이 브라우저 저장':'공유 계획 불러옴';backupControls();const requestedTab=['dashboard','property','cash','budget','schedule','loan'].indexOf(new URLSearchParams(location.search).get('tab'));if(requestedTab>=0)section=requestedTab;render();
 }
 window.addEventListener('beforeunload',event=>{if(editing||busy||realization){event.preventDefault();event.returnValue='';}});
 start().catch(()=>{$('asset-login').hidden=false;$('asset-login-form').hidden=true;$('asset-login-status').textContent='공유 계획을 불러올 수 없습니다. 로그인 권한과 연결을 확인하세요.';});
