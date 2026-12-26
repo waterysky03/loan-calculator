@@ -2,45 +2,195 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>자산매니절 | 통합 상황판</title><style>
 :root{--bg:#f3f6f8;--ink:#243347;--muted:#607286;--line:#e0e7eb;--teal:#146d69;--red:#a1383f;--amber:#8d5e19}*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui,-apple-system,'Malgun Gothic',sans-serif;color:var(--ink);background:var(--bg)}[hidden]{display:none!important}main{max-width:1240px;margin:auto;padding:24px 16px}header,.heading,.row,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:28px;letter-spacing:-1px;margin:0}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 6px}p{margin:0}.eyebrow{font-weight:800;font-size:11px;letter-spacing:1.5px;color:var(--teal)}.muted,small{font-size:12px;color:var(--muted)}a{color:var(--teal);text-underline-offset:3px}button,.button,input,select,textarea{font:inherit;color:inherit;background:white;border:1px solid var(--line);border-radius:8px;padding:9px 12px}button,.button{cursor:pointer;font-size:13px;text-decoration:none}button.primary,.button.primary,button.active{background:var(--teal);color:white;border-color:var(--teal)}button:disabled{opacity:.55;cursor:wait}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}.card,.metric{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.metric strong{display:block;font-size:clamp(19px,2.5vw,28px);letter-spacing:-1px;overflow-wrap:anywhere;margin:4px 0;font-variant-numeric:tabular-nums}.bad{color:var(--red)}.good{color:var(--teal)}.alert{padding:12px 15px;border:1px solid #f0d9b2;background:#fff6e7;border-radius:12px;margin:12px 0;color:var(--amber)}.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin-top:12px}.row{border-top:1px solid var(--line);padding:10px 0;flex-wrap:nowrap;align-items:flex-start}.row>div{min-width:0;overflow-wrap:anywhere}.row>strong{text-align:right;white-space:nowrap}.pill{font-size:11px;white-space:nowrap;font-weight:700;padding:3px 8px;border-radius:7px}.urgent{background:#fce8e6;color:var(--red)}.check{background:#fff0d5;color:var(--amber)}.done{background:#e0f2ed;color:#176b59}.hold{background:#e9edf3;color:#64748b}.domains{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.section{margin-top:24px}.timeline{margin:6px 0 0 5px;border-left:2px solid #cedbdc;padding-left:15px}.event{position:relative;margin-bottom:16px}.event:before{content:'';position:absolute;left:-21px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid #fff}.event time{font-size:12px;font-weight:700;color:var(--teal)}.bar{height:7px;background:#e6edf0;border-radius:99px;overflow:hidden;margin:8px 0}.bar div{height:100%;background:var(--teal)}details{margin-top:10px;border-top:1px solid var(--line);padding-top:9px}summary{cursor:pointer;color:var(--teal);font-weight:700}ul{padding-left:18px;margin:5px 0}label{display:block;font-size:12px;color:var(--muted)}label input,label select,label textarea{display:block;width:100%;margin-top:4px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.login{max-width:420px;margin:10vh auto;padding:24px}.login label{margin:12px 0}.login button{width:100%}.topnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.topnav a{font-size:13px}footer{margin:18px 0;color:var(--muted);font-size:12px}.task-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.task-actions button{padding:4px 8px}.money{font-variant-numeric:tabular-nums}.notice{padding:10px;border-radius:10px;background:#e9f3f2;margin:8px 0}.empty{padding:16px 0;color:var(--muted)}@media(max-width:700px){main{padding:14px 10px}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:12px}.metric strong{font-size:20px}.row{gap:7px}.card{padding:13px}.task-actions{max-width:100px}.topnav{width:100%}}
 .mainnav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;padding:10px;background:white;border:1px solid var(--line);border-radius:12px}.mainnav button{flex:1;white-space:nowrap}.mainnav button.active{font-weight:700}.editor-frame{width:100%;height: min(900px,85vh);border:1px solid var(--line);border-radius:10px;margin-top:12px}.compact{margin-top:12px}.syncbadge{font-size:12px;color:var(--muted)}.row>strong{white-space:normal;overflow-wrap:anywhere}.row{min-width:0}.row>span{min-width:0;overflow-wrap:anywhere}@media(max-width:700px){.mainnav button{flex:1 1 27%;padding:8px 4px}.editor-frame{height:80vh}}
-.noteview{overflow-wrap:anywhere;line-height:1.65;margin:5px 0;font-size:14px}.noteview div{white-space:pre-line}.noteview .doclink{display:inline-block;background:#e5f4f0;color:#11594f;padding:5px 10px;margin:6px 5px 3px 0;border-radius:7px;font-weight:600}.noteview details{margin:8px 0 0;border:0;padding:0}.noteview summary{cursor:pointer;color:#11594f;font-size:14px;display:flex;align-items:center;justify-content:space-between;background:#eff8f5;border:1px solid #badbd1;border-radius:9px;padding:10px 13px;list-style:none}.noteview summary::-webkit-details-marker{display:none}.noteview summary:after{content:"＋"}.noteview details[open] summary:after{content:"−"}.noteview details[open] summary span{display:none}.noteview details[open] summary:before{content:"상세 기록 접기"}.noteview details>div{padding:10px 4px;line-height:1.75}.row>div:first-child{min-width:0}.noteview .docpanel summary{background:#11665b;color:white}.taskrow .task-main{flex:1;min-width:0}.taskrow .noteview{font-size:12px;margin:4px 0 0}.taskrow .noteview>details{margin:3px 0}.taskrow .noteview>details>summary{display:inline-flex;gap:6px;background:none;border:0;padding:0;font-size:12px}.taskrow .noteview>details>div{font-size:13px}.more-list>summary{font-size:13px}.taskrow .noteview .preview{white-space:normal;color:var(--muted)}.noteview .docpanel summary b,.noteview .docpanel[open] summary:before{display:none}.noteview .docpanel[open] summary b{display:inline}.docpanel h4{margin:12px 0 5px;color:#12584c}.docpanel p{margin:5px 0}.noteview .docscroll{overflow:auto;white-space:nowrap;margin:8px 0}.docscroll table{font-size:13px;border-collapse:collapse;width:100%}.docscroll th,.docscroll td{padding:7px;border:1px solid #dce7e4;text-align:left}.docscroll th{background:#eff7f5}.docscroll td:first-child{white-space:normal;min-width:75px}</style></head><body><main>
+.noteview{overflow-wrap:anywhere;line-height:1.65;margin:5px 0;font-size:14px}.noteview div{white-space:pre-line}.noteview .doclink{display:inline-block;background:#e5f4f0;color:#11594f;padding:5px 10px;margin:6px 5px 3px 0;border-radius:7px;font-weight:600}.noteview details{margin:8px 0 0;border:0;padding:0}.noteview summary{cursor:pointer;color:#11594f;font-size:14px;display:flex;align-items:center;justify-content:space-between;background:#eff8f5;border:1px solid #badbd1;border-radius:9px;padding:10px 13px;list-style:none}.noteview summary::-webkit-details-marker{display:none}.noteview summary:after{content:"＋"}.noteview details[open] summary:after{content:"−"}.noteview details[open] summary span{display:none}.noteview details[open] summary:before{content:"상세 기록 접기"}.noteview details>div{padding:10px 4px;line-height:1.75}.row>div:first-child{min-width:0}.noteview .docpanel summary{background:#11665b;color:white}.taskrow .task-main{flex:1;min-width:0}.taskrow .noteview{font-size:12px;margin:4px 0 0}.taskrow .noteview>details{margin:3px 0}.taskrow .noteview>details>summary{display:inline-flex;gap:6px;background:none;border:0;padding:0;font-size:12px}.taskrow .noteview>details>div{font-size:13px}.more-list>summary{font-size:13px}.taskrow .noteview .preview{white-space:normal;color:var(--muted)}.noteview .docpanel summary b,.noteview .docpanel[open] summary:before{display:none}.noteview .docpanel[open] summary b{display:inline}.docpanel h4{margin:12px 0 5px;color:#12584c}.docpanel p{margin:5px 0}.noteview .docscroll{overflow:auto;white-space:nowrap;margin:8px 0}.docscroll table{font-size:13px;border-collapse:collapse;width:100%}.docscroll th,.docscroll td{padding:7px;border:1px solid #dce7e4;text-align:left}.docscroll th{background:#eff7f5}.docscroll td:first-child{white-space:normal;min-width:75px}
+.sync-state{margin:6px 0;font-size:12px}.sync-state[data-state="error"]{color:var(--red);font-weight:700}.sync-state[data-state="ok"]{color:var(--teal)}
+.recovery-panel{border:1px solid #e6c68f;background:#fff8e9;margin:12px 0;padding:14px;border-radius:12px}.recovery-panel p{margin:4px 0}.recovery-panel .toolbar{justify-content:flex-start;margin-top:9px}.recovery-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;font:12px/1.5 system-ui}.recovery-panel button:disabled{cursor:not-allowed}
+</style></head><body><main>
 <section id="login" class="card login" hidden><p class="eyebrow">FAMILY CONTROL CENTER</p><h1>자산매니절</h1><p>기존 우리집 자산관리 가족 계정으로 로그인하세요.</p><form id="login-form"><label>이메일<input name="email" type="email" autocomplete="username" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">로그인</button></form><p class="muted" role="status" id="login-status"></p><p style="margin-top:12px"><a href="./assets.html">기존 자산관리 열기</a></p></section>
 <section id="startup" class="card"><p>가족 계정 확인 중…</p></section>
 <div id="app" hidden><header><div><div class="eyebrow">ASSET MANAGER / CONTROL CENTER</div><h1>자산매니절</h1><p class="muted">이사 · 인테리어 · 투자 · 자금 통합 상황판</p></div><nav class="topnav"><button id="refresh" class="primary">새로고침</button><button id="logout">로그아웃</button></nav></header>
-<p class="muted" id="sync" role="status"></p><div id="error" class="alert" hidden></div>
-<nav id="mainnav" class="mainnav" aria-label="관리 분야"></nav><section id="milestones" class="metrics"></section><section id="finance-panel"><div class="heading"><h2>자금 현황</h2><div class="toolbar" id="finance-edit-tools"><button id="open-finance" type="button">현금·부동산·대출 편집</button><a href="./index.html" target="_blank" rel="noopener">대출 비교 계산기</a></div><label>자금 시나리오<select id="scenario"></select></label></div><section id="finance" class="metrics"></section><div id="finance-detail">
-<div class="grid"><section class="card"><h2>자금 흐름</h2><div id="flow"></div><div id="warnings" class="alert" hidden></div></section><section class="card"><h2>주요 지급 · 수령 일정</h2><div class="timeline" id="cash-timeline"></div></section></div>
+<p class="muted sync-state" id="sync" role="status">자금 원본 조회 대기</p><p class="muted sync-state" id="notes-sync-top" role="status">공유 기록 조회 대기</p><div id="error" class="alert" hidden></div><div id="recovery" class="recovery-panel" role="status" hidden><h2>저장하지 못한 수정 복구</h2><p id="recovery-message"></p><div class="toolbar"><button id="retry-draft" class="primary" type="button">최신 기록과 비교·재시도</button><button id="download-draft" type="button">임시 수정 백업</button><button id="discard-draft" type="button">임시 수정 폐기</button></div><details id="recovery-conflicts" hidden><summary>충돌한 기록 비교</summary><pre id="conflict-text"></pre></details></div>
+<nav id="mainnav" class="mainnav" aria-label="관리 분야"></nav><section id="milestones" class="metrics"></section><section id="finance-panel"><div class="heading"><h2>자금 현황</h2><div class="toolbar" id="finance-edit-tools"><button id="open-finance" type="button">현금·부동산·대출 편집</button><a href="./index.html" target="_blank" rel="noopener">대출 비교 계산기</a></div><label>자금 시나리오<select id="scenario"></select></label></div><section id="finance" class="metrics"></section><div id="warnings" class="alert" role="status" hidden></div><div id="finance-detail">
+<div class="grid"><section class="card"><h2>자금 흐름</h2><div id="flow"></div></section><section class="card"><h2>주요 지급 · 수령 일정</h2><div class="timeline" id="cash-timeline"></div></section></div>
 </div></section><section id="budget-panel" class="section"><div class="heading"><h2>예산·비용 관리</h2><button id="open-budget" class="primary">비용 편집</button></div><div id="budgets" class="domains"></div></section><section id="editor-panel" class="card section" hidden><div class="heading"><h2>원본 자산관리 편집</h2><div class="toolbar"><a class="button" href="./assets.html" target="_blank" rel="noopener">별도 창</a><button id="close-editor">닫고 새로고침</button></div></div><p class="muted">기존 저장·계산 기능을 그대로 사용합니다. 편집을 완료하고 저장한 뒤 닫으세요.</p><iframe id="editor-frame" class="editor-frame" title="기존 자산관리 편집기"></iframe></section><section class="card section" id="recent-panel"><h2>최근 변경 사항</h2><div id="recent"></div></section>
-<section id="notes-panel" class="section"><div class="heading"><h2 id="notes-title">프로젝트 상황판</h2><div class="toolbar"><button id="import-btn">기존 기록 가져오기</button><button id="export-btn">기록 백업</button><input type="file" id="import-file" accept=".json,application/json" hidden></div></div><div class="notice muted" id="notes-sync">가족 공유 기록을 불러오는 중입니다.</div><button id="migrate-local" hidden>이전 브라우저 기록 비교·이전</button><div class="grid"><section class="card"><div class="heading"><h2>할 일과 결정사항</h2><button id="add-task">＋ 추가</button></div><div class="toolbar" id="filters" role="group" aria-label="상태 필터"></div><div id="tasks"></div><form id="task-form" hidden><div class="formgrid"><label>제목<input name="title" required maxlength="120"></label><label>분야<select name="category"></select></label><label>상태<select name="status"></select></label><label>기한<input name="date" type="date"></label></div><label>세부사항<textarea name="note" maxlength="50000" rows="3"></textarea></label><div class="toolbar"><button type="submit" class="primary">저장</button><button type="button" id="cancel-task">취소</button></div></form></section><section id="move-panel" class="card"><h2>이사 타임라인</h2><label>입주 목표일<input type="date" id="move-date"></label><div class="timeline" id="project-timeline"></div></section></div><div id="domains" hidden></div></section><footer>자금과 비용은 기존 원본에서 관리하며 프로젝트 기록은 가족 공유 저장소에 별도로 저장합니다. 상담·틱틱 기록은 정기 검토 시 반영됩니다(실시간 동기화 아님).</footer></div></main>
+<section id="notes-panel" class="section"><div class="heading"><h2 id="notes-title">프로젝트 상황판</h2><div class="toolbar"><button id="import-btn">기록·복구 파일 가져오기</button><button id="export-btn">기록 백업</button><input type="file" id="import-file" accept=".json,application/json" hidden></div></div><div class="notice muted" id="notes-sync">가족 공유 기록을 불러오는 중입니다.</div><button id="migrate-local" hidden>이전 브라우저 기록 비교·이전</button><div class="grid"><section class="card"><div class="heading"><h2>할 일과 결정사항</h2><button id="add-task">＋ 추가</button></div><div class="toolbar" id="filters" role="group" aria-label="상태 필터"></div><div id="tasks"></div><form id="task-form" hidden><div class="formgrid"><label>제목<input name="title" required ></label><label>분야<select name="category"></select></label><label>상태<select name="status"></select></label><label>기한<input name="date" type="date"></label></div><label>세부사항<textarea name="note"  rows="3"></textarea></label><div class="toolbar"><button type="submit" class="primary">저장</button><button type="button" id="cancel-task">취소</button></div></form></section><section id="move-panel" class="card"><h2>이사 타임라인</h2><label>입주 목표일<input type="date" id="move-date"></label><div class="timeline" id="project-timeline"></div></section></div><div id="domains" hidden></div></section><footer>자금과 비용은 기존 원본에서 관리하며 프로젝트 기록은 가족 공유 저장소에 별도로 저장합니다. 상담·틱틱 기록은 정기 검토 시 반영됩니다(실시간 동기화 아님).</footer></div></main>
 <script type="module">
 import {auth} from './supabase-client.js';
 import {normalizePlan,project,budgetSummary,expensePaid,expenseProjected,groupOf,loanPrincipals,todaySeoul} from './asset-model.js';
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ko-KR')+'원':'미확인',short=n=>Number.isFinite(n)?Math.round(n/10000).toLocaleString('ko-KR')+'만 원':'미확인';
 const states={urgent:'긴급',check:'확인 필요',done:'완료·결정',hold:'보류'},cats=['이사·숙소','인테리어','부동산·자금','가구·가전','투자','돈 관리·생활'];
-let p=null,revision=null,uid=null,key=null,notes={move:'',tasks:[]},filter='open',editing=null,request=0,notesRev=null,notesUpdated='',localNotes=null,saving=false,tab='home';const tabs=[['home','종합 홈'],['finance','자금·부동산'],['budget','예산·비용'],['이사·숙소','이사·입주'],['인테리어','인테리어'],['가구·가전','가구·가전'],['투자','투자·자산'],['돈 관리·생활','기타 계획']];
+let p=null,revision=null,uid=null,key=null,notes={move:'',tasks:[]},filter='open',editing=null,request=0,notesRev=null,notesUpdated='',localNotes=null,saving=false,tab='home',refreshing=false,notesEpoch=0,financeAt='',notesAt='',draft=null,draftStorageKey='',draftDurable=false,draftProblem='',lastRenderDay='',sessionInvalid=false;const tabs=[['home','종합 홈'],['finance','자금·부동산'],['budget','예산·비용'],['이사·숙소','이사·입주'],['인테리어','인테리어'],['가구·가전','가구·가전'],['투자','투자·자산'],['돈 관리·생활','기타 계획']];
 const dateValid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d)),id=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const dd=d=>{if(!dateValid(d))return '미정';const n=Math.round((Date.parse(d)-Date.parse(todaySeoul()))/86400000);return n===0?'D-DAY':n>0?'D-'+n:'D+'+(-n)};
 const blank=()=>({move:'',tasks:[]});
-function clean(o){if(!o||!Array.isArray(o.tasks))throw Error('기록 형식이 올바르지 않습니다.');const seen=new Set();return {move:dateValid(o.move)?o.move:'',changes:Array.isArray(o.changes)?o.changes.slice(0,60).filter(v=>v&&typeof v.title==='string').map(v=>({date:String(v.date||'').slice(0,30),title:v.title.slice(0,200),source:String(v.source||'').slice(0,50)})):[],tasks:o.tasks.slice(0,500).filter(t=>t&&typeof t.title==='string'&&t.title.trim()).map(t=>{let k=typeof t.id==='string'?t.id.slice(0,100):id();if(seen.has(k))k=id();seen.add(k);return {id:k,title:t.title.trim().slice(0,120),category:cats.includes(t.category)?t.category:cats[0],status:Object.hasOwn(states,t.status)?t.status:'check',date:dateValid(t.date)?t.date:'',note:String(t.note??''),updatedAt:String(t.updatedAt||'').slice(0,40),source:String(t.source||'').slice(0,80)}})}}
-function setNotesStatus(msg){$('notes-sync').textContent=msg}
+// Normalize without pruning existing records or unknown metadata.
+function clean(o){
+ if(!o||!Array.isArray(o.tasks))throw Error('기록 형식이 올바르지 않습니다.');
+ const seen=new Set();
+ const tasks=o.tasks.map((t,i)=>{
+  if(!t||typeof t.title!=='string'||!t.title.trim())throw Error('형식이 올바르지 않은 기록이 있습니다. 원본을 보존하기 위해 저장을 중단합니다.');
+  let k=typeof t.id==='string'&&t.id?t.id:'legacy-'+i;
+  if(seen.has(k)){let n=0;const base=k;do{k=base+'-legacy-'+i+'-'+n++}while(seen.has(k))}
+  seen.add(k);
+  return {...t,id:k,title:t.title,category:cats.includes(t.category)?t.category:cats[0],status:Object.hasOwn(states,t.status)?t.status:'check',date:dateValid(t.date)?t.date:'',note:String(t.note??''),updatedAt:String(t.updatedAt||''),source:String(t.source||'')};
+ });
+ if(o.changes!=null&&!Array.isArray(o.changes))throw Error('변경 이력 형식이 올바르지 않습니다.');
+ return {...o,move:dateValid(o.move)?o.move:'',changes:(o.changes||[]).map(v=>{if(!v||typeof v.title!=='string')throw Error('변경 이력 형식을 확인하세요.');return {...v,date:String(v.date||''),title:v.title,source:String(v.source||'')}}),tasks};
+}
+const stamp=()=>new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+const same=(a,b)=>canonical(a)===canonical(b);
+const mapTasks=o=>new Map(o.tasks.map(t=>[t.id,t]));
+function makeDraft(base,next,change){
+ const a=mapTasks(base),b=mapTasks(next),tasks=[];
+ for(const k of new Set([...a.keys(),...b.keys()])){const before=a.get(k)||null,after=b.get(k)||null;if(!same(before,after))tasks.push({id:k,before,after})}
+ return {version:2,id:id(),createdAt:new Date().toISOString(),baseRevision:notesRev,change,tasks,move:base.move===next.move?null:{before:base.move,after:next.move}};
+}
+function mergeDraft(latest,d){
+ const current=mapTasks(latest),conflicts=[],changed=[];
+ for(const t of d.tasks){
+  const now=current.get(t.id)||null;
+  if(same(now,t.after))continue;
+  if(!same(now,t.before)){conflicts.push({title:t.after?.title||t.before?.title||t.id,before:t.before,latest:now,draft:t.after});continue}
+  if(t.after)current.set(t.id,t.after);else current.delete(t.id);changed.push(t.id);
+ }
+ let move=latest.move;
+ if(d.move&&move!==d.move.after){if(move===d.move.before)move=d.move.after;else conflicts.push({title:'입주 목표일',before:d.move.before,latest:move,draft:d.move.after})}
+ return {next:{...latest,tasks:[...current.values()],move},conflicts,changed:changed.length>0||move!==latest.move};
+}
+function setState(el,msg,state=''){el.textContent=msg;el.dataset.state=state}
+function setNotesStatus(msg,state=''){setState($('notes-sync'),msg,state);setState($('notes-sync-top'),msg,state)}
+function setFinanceStatus(msg,state=''){setState($('sync'),msg,state)}
 function loadNotes(){try{localNotes=clean(JSON.parse(localStorage.getItem(key)||'{"tasks":[]}'))}catch{localNotes=null}}
-async function readNotes(){const {data,error}=await auth.from('dashboard_project_notes').select('notes,revision,updated_at').eq('id',1).maybeSingle();if(error||!data)throw Error('공유 기록 조회 실패');return data}
-async function refreshNotes(){if(saving||!$('task-form').hidden)return;try{const data=await readNotes();notes=clean(data.notes);notesRev=data.revision;notesUpdated=data.updated_at;setNotesStatus('가족 공유 기록 · '+new Date(notesUpdated).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' 갱신 · '+notes.tasks.length+'건');renderNotes()}catch(e){setNotesStatus(e.message+' · 이전 표시값 유지')}}
-async function save(next,change){if(saving||notesRev===null){alert('공유 기록을 먼저 새로고침하세요.');return false}saving=true;const oldRev=notesRev;try{next=clean({...next,changes:change?[{date:todaySeoul(),title:change,source:'직접 수정'},...(notes.changes||[])].slice(0,60):next.changes||notes.changes||[]});const {data,error}=await auth.from('dashboard_project_notes').update({notes:next,revision:oldRev+1,updated_at:new Date().toISOString()}).eq('id',1).eq('revision',oldRev).select('notes,revision,updated_at').maybeSingle();if(error||!data)throw Error('저장 실패 또는 다른 기기에서 변경됨. 입력을 보존했습니다. 백업하거나 새로고침 후 다시 시도하세요.');notes=clean(data.notes);notesRev=data.revision;notesUpdated=data.updated_at;setNotesStatus('가족 공유 저장 완료 · '+notes.tasks.length+'건');renderNotes();return true}catch(e){try{localStorage.setItem(key+':unsaved',JSON.stringify(next))}catch{}alert(e.message);return false}finally{saving=false}}
+function validDraft(d){
+ if(!d||d.version!==2||typeof d.id!=='string'||!d.id||typeof d.change!=='string'||!Number.isSafeInteger(Number(d.baseRevision))||d.baseRevision==null||!Array.isArray(d.tasks))return false;
+ const seen=new Set(),record=(t,id)=>t===null||t&&t.id===id&&typeof t.title==='string'&&t.title.trim();
+ return d.tasks.every(t=>{if(!t||typeof t.id!=='string'||seen.has(t.id)||!record(t.before,t.id)||!record(t.after,t.id)||t.before===null&&t.after===null)return false;seen.add(t.id);return true})&&(d.move===null||d.move&&[d.move.before,d.move.after].every(v=>v===''||dateValid(v)));
+}
+function loadDraft(){
+ if(draft)return;
+ try{
+  const prefix=key+':draft-v2:',keys=[];
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix))keys.push(k)}
+  if(localStorage.getItem(key+':unsaved'))keys.push(key+':unsaved');
+  for(const k of keys){
+   const saved=localStorage.getItem(k);if(!saved)continue;
+   let v=null;try{v=JSON.parse(saved)}catch{}
+   draft=k!==key+':unsaved'&&validDraft(v)?v:{legacy:saved};
+   draftStorageKey=k;draftDurable=true;break;
+  }
+ }catch(e){draftProblem='브라우저 임시 저장소를 읽을 수 없습니다. 기존 자료는 삭제하지 않았습니다.'}
+ updateRecovery();
+}
+function persistDraft(){
+ draftDurable=false;
+ if(!draftStorageKey)draftStorageKey=key+':draft-v2:'+draft.id;
+ try{localStorage.setItem(draftStorageKey,JSON.stringify(draft));draftDurable=true}catch{draftProblem='브라우저 저장 공간을 사용할 수 없습니다. 페이지를 닫기 전에 임시 수정 백업을 받으세요.'}
+}
+function clearDraft(){
+ try{if(draftStorageKey)localStorage.removeItem(draftStorageKey);draft=null;draftStorageKey='';draftDurable=false;draftProblem='';loadDraft()}
+ catch{draftProblem='임시 저장소 정리에 실패했습니다. 다음 방문에 임시본이 다시 표시될 수 있습니다.';draft=null;draftStorageKey='';draftDurable=false}
+ updateRecovery();
+}
+function updateRecovery(conflicts=[]){
+ $('recovery').hidden=!draft&&!draftProblem;
+ $('retry-draft').disabled=saving||!draft||!!draft.legacy||sessionInvalid;
+ $('download-draft').disabled=!draft;
+ $('discard-draft').disabled=saving||!draft;
+ $('recovery-message').textContent=[draft?.legacy?'이전 버전의 임시본입니다. 기준 revision이 없어 자동 적용하지 않습니다. 백업 후 기존 기록과 비교하세요.':draft?'임시 수정: '+(draft.change||'기록 수정')+' · '+(draftDurable?'이 기기에 임시 보관됨':'이 페이지에만 보관됨'):'',draftProblem].filter(Boolean).join(' · ');
+ $('recovery-conflicts').hidden=!conflicts.length;
+ $('recovery-conflicts').open=!!conflicts.length;
+ $('conflict-text').textContent=conflicts.map(c=>c.title+'\n저장 전: '+JSON.stringify(c.before,null,2)+'\n현재 서버: '+JSON.stringify(c.latest,null,2)+'\n내 수정: '+JSON.stringify(c.draft,null,2)).join('\n\n');
+ setEditAvailability();
+}
+function setEditAvailability(){
+ const blocked=saving||!!draft||notesRev===null||sessionInvalid;
+ for(const name of ['add-task','move-date','import-btn','migrate-local'])$(name).disabled=blocked;
+ $('export-btn').disabled=notesRev===null;
+ for(const b of $('tasks').querySelectorAll('[data-edit]'))b.disabled=blocked;
+}
+function downloadJSON(value,name,raw=false){
+ const url=URL.createObjectURL(new Blob([raw?value:JSON.stringify(value,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function checkIdentity(){
+ const {data,error}=await auth.auth.getUser(),user=data?.user;
+ if(error)throw Error('가족 계정 확인 실패 · 연결 상태를 확인하세요.');
+ if(!user||user.id!==uid){sessionInvalid=true;setEditAvailability();throw Error('로그인 계정이 변경되었습니다. 다시 로그인하세요.')}
+}
+async function readNotes(){const {data,error}=await auth.from('dashboard_project_notes').select('notes,revision,updated_at').eq('id',1).maybeSingle();if(error||!data||data.revision==null)throw Error('공유 기록 조회 실패');return data}
+function acceptNotes(data,force=false){
+ const next=clean(data.notes),changed=force||notesRev!==data.revision;
+ notes=next;notesRev=data.revision;notesUpdated=data.updated_at;notesAt=stamp();
+ setNotesStatus('공유 기록 rev '+notesRev+' · '+notes.tasks.length+'건'+(notesUpdated?' · 원본 갱신 '+new Date(notesUpdated).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'')+' · 확인 '+notesAt,'ok');
+ if(changed)renderNotes();else setEditAvailability();
+}
+async function refreshNotes(){
+ if(saving||!$('task-form').hidden){setNotesStatus('작성 또는 저장 진행 중 · 마지막 확인 '+(notesAt||'없음'));return}
+ const epoch=notesEpoch;
+ try{const data=await readNotes();if(epoch!==notesEpoch||saving||!$('task-form').hidden)return;acceptNotes(data)}
+ catch(e){if(epoch===notesEpoch)setNotesStatus(e.message+' · '+(notesAt?'이전 기록 표시 (확인 '+notesAt+')':'조회되지 않음'),'error')}
+}
+// A successful update response is not sufficient: read back the server row.
+async function retryDraft(){
+ if(saving||!draft||draft.legacy||sessionInvalid)return false;
+ saving=true;++notesEpoch;draftProblem='';updateRecovery();
+ setNotesStatus('최신 공유 기록 비교 및 저장 확인 중');
+ try{
+  await checkIdentity();
+  const data=await readNotes(),latest=clean(data.notes);
+  if(latest.changes.some(c=>c.id===draft.id)){
+   const check=mergeDraft(latest,draft);
+   if((check.changed||check.conflicts.length)&&!(Number(data.revision)>Number(draft.attemptRevision)))throw Error('저장 이력은 있지만 같은 revision의 수정 내용이 일치하지 않습니다.');
+   acceptNotes(data,true);clearDraft();return true;
+  }
+  const merged=mergeDraft(latest,draft);
+  if(merged.conflicts.length){
+   acceptNotes(data,true);draftProblem='다른 기기에서 같은 기록을 수정했습니다. 자동 덮어쓰지 않았습니다. 아래 비교 내용을 확인하고 임시본을 백업한 뒤 수동으로 조정하세요.';updateRecovery(merged.conflicts);
+   setNotesStatus('저장 충돌 · 원본 및 임시 수정 보존','error');return false;
+  }
+  if(!merged.changed){acceptNotes(data,true);clearDraft();return true}
+  const next=clean({...merged.next,changes:[{id:draft.id,date:todaySeoul(),title:draft.change||'기록 수정',source:'직접 수정'},...latest.changes]});
+  const expected=Number(data.revision)+1;
+  if(!Number.isSafeInteger(expected))throw Error('지원하지 않는 저장 revision');
+  draft.attemptRevision=expected;persistDraft();
+  const {data:written,error}=await auth.from('dashboard_project_notes').update({notes:next,revision:expected,updated_at:new Date().toISOString()}).eq('id',1).eq('revision',data.revision).select('notes,revision,updated_at').maybeSingle();
+  if(error||!written)throw Error('저장 응답을 확인할 수 없거나 다른 기기에서 변경했습니다.');
+  const verified=await readNotes(),actual=clean(verified.notes);
+  if(Number(verified.revision)<expected||!actual.changes.some(c=>c.id===draft.id)||(Number(verified.revision)===expected&&!same(actual,next)))throw Error('저장 후 재조회 결과를 확인하지 못했습니다.');
+  acceptNotes(verified,true);clearDraft();return true;
+ }catch(e){
+  draftProblem=e.message+' 임시 수정은 보존했습니다. 최신 기록과 비교·재시도를 눌러 주세요.';
+  setNotesStatus('저장 검증 미완료 · 마지막 확인 '+(notesAt||'없음'),'error');updateRecovery();return false;
+ }finally{
+  saving=false;setEditAvailability();$('retry-draft').disabled=!draft||!!draft.legacy||sessionInvalid;$('discard-draft').disabled=!draft;
+ }
+}
+async function save(next,change){
+ if(saving||draft||notesRev===null||sessionInvalid){alert('공유 기록을 확인하거나 보류된 수정을 먼저 복구하세요.');return false}
+ try{draft=makeDraft(notes,clean(next),change)}catch(e){alert(e.message);return false}
+ if(!draft.tasks.length&&!draft.move){draft=null;return true}
+ draftProblem='';persistDraft();$('task-form').hidden=true;updateRecovery();return retryDraft();
+}
+$('retry-draft').onclick=retryDraft;
+$('download-draft').onclick=()=>{if(draft)downloadJSON(draft.legacy||draft,draft.legacy?'asset-project-legacy-unsaved.json':'asset-project-recovery.json',!!draft.legacy)};
+$('discard-draft').onclick=()=>{if(draft&&!saving&&confirm('복구하지 않은 임시 수정만 폐기할까요? 서버에 저장된 기록은 삭제하지 않습니다. 필요한 경우 먼저 백업하세요.')){clearDraft();refresh()}};
+window.addEventListener('beforeunload',e=>{if(!$('task-form').hidden||(draft&&!draftDurable)||saving){e.preventDefault();e.returnValue=''}});
 const comparable=t=>JSON.stringify([t.title.trim(),t.category,t.status,t.date,t.note]);
 function mergeImport(incoming){const current=structuredClone(notes),existing=new Map(current.tasks.map(t=>[t.id,t]));let added=0,conflicts=0;for(const t of incoming.tasks){const prior=existing.get(t.id)||current.tasks.find(x=>x.title.trim()===t.title.trim()&&x.category===t.category);if(!prior){current.tasks.push(t);existing.set(t.id,t);added++;continue}if(comparable(prior)!==comparable(t)){conflicts++;if(confirm('기존 공유 기록과 차이가 있습니다: '+t.title+'\\n공유: '+prior.status+' / '+prior.note+'\\n이전: '+t.status+' / '+t.note+'\\n이전 기록을 적용할까요? 취소하면 공유 기록 유지.'))Object.assign(prior,{...t,id:prior.id,updatedAt:new Date().toISOString(),source:'기존 기록 이전'})}}if(!current.move&&incoming.move)current.move=incoming.move;else if(incoming.move&&current.move!==incoming.move&&confirm('입주 목표일을 '+incoming.move+'로 변경할까요?'))current.move=incoming.move;return {next:current,added,conflicts}}
-async function migrateLocal(){if(!localNotes)return;if(!confirm('이전 브라우저 기록을 공유 기록과 비교할까요? 같은 항목은 중복 추가하지 않습니다.'))return;const {next,added,conflicts}=mergeImport(localNotes);if(await save(next,'이전 브라우저 기록 비교·이전')){try{localStorage.setItem(key+':migrated','1')}catch{}$('migrate-local').hidden=true;alert('이전 완료 · 신규 '+added+'건 · 차이 '+conflicts+'건')}}
+async function migrateLocal(){if(!localNotes||draft||saving||notesRev===null)return;if(!confirm('이전 브라우저 기록을 공유 기록과 비교할까요? 같은 항목은 중복 추가하지 않습니다.'))return;const {next,added,conflicts}=mergeImport(localNotes);if(await save(next,'이전 브라우저 기록 비교·이전')){try{localStorage.setItem(key+':migrated','1')}catch{}$('migrate-local').hidden=true;alert('이전 완료 · 신규 '+added+'건 · 차이 '+conflicts+'건')}}
 function metric(label,n,note='',kind=''){return '<article class="metric"><span class="muted">'+esc(label)+'</span><strong class="'+kind+'" title="'+esc(typeof n==='number'?money(n):n)+'">'+esc(typeof n==='number'?short(n):n)+'</strong><small>'+esc(note)+'</small></article>'}
 function row(label,value){return '<div class="row"><span>'+esc(label)+'</span><strong class="money '+(typeof value==='number'&&value<0?'bad':'')+'">'+esc(typeof value==='number'?money(value):value)+'</strong></div>'}
 function status(s){return '<span class="pill '+esc(s)+'">'+esc(states[s])+'</span>'}
 function events(items){return items.length?items.map(e=>'<div class="event"><time>'+esc(e.date)+'</time><p><b>'+esc(e.title)+'</b></p><small>'+esc(e.note)+'</small></div>').join(''):'<p class="empty">날짜가 등록된 일정이 없습니다.</p>'}
-function renderFinance(){if(!p)return;const s=p.scenarios.find(s=>s.id===$('scenario').value)||p.scenarios[0],x=project(p,s),l=loanPrincipals(s),verified=x.cashRegistered&&x.cashReady&&!x.warnings.length;const val=n=>!x.cashRegistered?'미등록':x.warnings.length?'입력 확인 필요':typeof n==='number'?n:'미정';const qual=verified?'':' · 잠정';
-$('milestones').innerHTML=metric('잔금까지',dd(x.closing),x.closing||'미정','good')+metric('입주까지',dd(notes.move),notes.move||'목표일 입력 필요','good')+metric('은행 대출 원금',l.bank,'선택 시나리오')+metric('회사 대출 원금',l.company,'선택 시나리오');
+function renderMilestones(){if(!p)return;const scenario=p.scenarios.find(s=>s.id===$('scenario').value)||p.scenarios[0],x=project(p,scenario),l=loanPrincipals(scenario);$('milestones').innerHTML=metric('잔금까지',dd(x.closing),x.closing||'미정','good')+metric('입주까지',dd(notes.move),notes.move||'목표일 입력 필요','good')+metric('은행 대출 원금',l.bank,'선택 시나리오')+metric('회사 대출 원금',l.company,'선택 시나리오')}
+function renderFinance(){if(!p)return;const s=p.scenarios.find(s=>s.id===$('scenario').value)||p.scenarios[0],x=project(p,s),verified=x.cashRegistered&&x.cashReady&&!x.warnings.length;const val=n=>!x.cashRegistered?'미등록':x.warnings.length?'입력 확인 필요':typeof n==='number'?n:'미정';const qual=verified?'':' · 잠정';
+renderMilestones();
 $('finance').innerHTML=[['현재 가용 현금',val(x.opening),'시나리오 사용액'+qual],['현금화 예정',val(x.funding['현금화']),'예정 유입'+qual],['잔금일 예상 잔액',val(x.closingBalance),'날짜 확정분'+qual],['최종 예상 잔액',val(x.balance),'모든 예정 입출금'+qual],['예비비 확보 후 여유',val(x.afterReserve),'목표 '+short(x.target)+qual],['예정 대출 합계',x.loan,'미실행 예정 금액']].map(([a,b,c])=>metric(a,b,c,typeof b==='number'&&b<0?'bad':'good')).join('');
 $('flow').innerHTML=[['앞으로 들어올 돈',x.incoming],['앞으로 나갈 돈',x.outgoing],['날짜 미정 유입',x.unknownIn],['날짜 미정 지급',x.unknownOut],['보수적 잔금일 예상 잔액',x.conservativeClosingBalance??'미정']].map(([a,b])=>row(a,b)).join('');
 const notices=[...x.warnings,...x.critical];$('warnings').hidden=!notices.length;$('warnings').textContent=notices.join(' · ');
 $('cash-timeline').innerHTML=events(x.events.filter(e=>e.date).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,12).map(e=>({date:e.date,title:e.label,note:(e.direction==='in'?'수령 ':'지급 ')+money(e.amount)})));
-$('budgets').innerHTML=['인테리어','이사','가전','가구','기타','거래비용'].map(c=>{const b=budgetSummary(p,c),total=b.estimated||((x.uses[c]||0)+b.paid),pct=b.budget?Math.round(total/b.budget*100):null,items=p.expenses.filter(e=>groupOf(e)===c&&!e.archived);return '<section class="card"><h3>'+esc(c)+'</h3><strong class="money">'+esc(money(total))+'</strong><p class="muted">'+(b.estimated?'예상 총비용':'품목 미등록 · 배정 예산 기준')+' / 예산 '+esc(money(b.budget))+'</p><div class="bar" aria-hidden="true"><div style="width:'+Math.min(100,Math.max(0,pct||0))+'%"></div></div><small>'+esc(pct===null?'예산 미설정':pct+'%')+' · 지급 '+esc(money(b.paid))+' · 잔여 '+esc(money(x.uses[c]||0))+'</small><details><summary>품목 및 계약 내역 '+items.length+'건</summary>'+items.map(e=>row(e.label,money(expenseProjected(e,p.property.purchase))+' / 지급 '+money(expensePaid(e)))).join('')+'</details></section>'}).join('');
+$('budgets').innerHTML=['인테리어','이사','가전','가구','기타','거래비용'].map(c=>{const b=budgetSummary(p,c),total=b.estimated||((x.uses[c]||0)+b.paid),pct=b.budget?Math.round(total/b.budget*100):null,items=p.expenses.filter(e=>groupOf(e)===c&&!e.archived);return '<section class="card"><h3>'+esc(c)+'</h3><strong class="money">'+esc(money(total))+'</strong><p class="muted">'+(b.estimated?'예상 총비용':'품목 미등록 · 배정 예산 기준')+' / 예산 '+esc(money(b.budget))+'</p><div class="bar" aria-hidden="true"><div style="width:'+Math.min(100,Math.max(0,pct||0))+'%"></div></div><small>'+esc(pct===null?'예산 미설정':pct+'%')+' · 지급 '+esc(money(b.paid))+' · 예상 추가 지출 '+esc(money(x.uses[c]||0))+'</small><details><summary>품목 및 계약 내역 '+items.length+'건</summary>'+items.map(e=>row(e.label,money(expenseProjected(e,p.property.purchase))+' / 지급 '+money(expensePaid(e)))).join('')+'</details></section>'}).join('');
 }
 function docView(md){
  const lines=md.trim().split('\n');let html='';
@@ -74,20 +224,72 @@ function noteView(note){
 }
 function renderNotes(){$('move-date').value=notes.move;const inTab=t=>tab==='home'?true:tab==='finance'?t.category==='부동산·자금':t.category===tab;const pending=t=>t.status==='urgent'||t.status==='check';const all=notes.tasks.filter(inTab);$('filters').innerHTML=[['open','진행 중'],['all','전체'],...Object.entries(states)].map(([k,v])=>'<button type="button" data-filter="'+k+'" class="'+(k===filter?'active':'')+'" aria-pressed="'+(k===filter)+'">'+esc(v)+' '+all.filter(t=>k==='all'||(k==='open'?pending(t):t.status===k)).length+'</button>').join('');const list=all.filter(t=>tab==='home'?pending(t):filter==='all'||(filter==='open'?pending(t):t.status===filter)).sort((a,b)=>Object.keys(states).indexOf(a.status)-Object.keys(states).indexOf(b.status)||(a.date||'9999').localeCompare(b.date||'9999'));const taskRow=t=>'<div class="row taskrow"><div class="task-main"><b>'+esc(t.title)+'</b><p class="muted">'+esc(t.category+(t.date?' · '+t.date:''))+'</p>'+noteView(t.note)+'</div><div class="task-actions">'+status(t.status)+'<button data-edit="'+esc(t.id)+'">수정</button></div></div>';const limit=tab==='home'?8:list.length;$('tasks').innerHTML=list.length?list.slice(0,limit).map(taskRow).join('')+(list.length>limit?'<details class="more-list"><summary>나머지 할 일 '+(list.length-limit)+'건 보기</summary>'+list.slice(limit).map(taskRow).join('')+'</details>':''):'<p class="empty">해당하는 기록이 없습니다.</p>';
 const schedule=[...notes.tasks.filter(t=>t.date&&t.status!=='hold').map(t=>({date:t.date,title:t.title,note:states[t.status]})),...(notes.move?[{date:notes.move,title:'입주 목표',note:'사용자 설정'}]:[])].sort((a,b)=>a.date.localeCompare(b.date));const future=schedule.filter(e=>e.date>=todaySeoul()),past=schedule.filter(e=>e.date<todaySeoul());const upcomingLimit=tab==='home'?8:12;$('project-timeline').innerHTML=events(future.slice(0,upcomingLimit))+(future.length>upcomingLimit?'<details class="more-list"><summary>이후 일정 '+(future.length-upcomingLimit)+'건 보기</summary>'+events(future.slice(upcomingLimit))+'</details>':'')+(past.length?'<details class="more-list"><summary>지난 일정 '+past.length+'건 보기</summary>'+events(past)+'</details>':'');
-$('domains').innerHTML=cats.map(c=>{const a=notes.tasks.filter(t=>t.category===c),counts=Object.keys(states).map(k=>states[k]+' '+a.filter(t=>t.status===k).length).join(' · ');return '<article class="card"><h3>'+esc(c)+'</h3><p class="muted">'+esc(counts)+'</p><details><summary>세부 기록 '+a.length+'건</summary>'+a.map(t=>'<div class="row"><div><b>'+esc(t.title)+'</b>'+noteView(t.note)+'</div>'+status(t.status)+'</div>').join('')+'</details></article>'}).join('');$('recent').innerHTML=(notes.changes||[]).slice(0,5).map(v=>'<div class="row"><div><b>'+esc(v.title)+'</b><p class="muted">'+esc(v.date+' · '+v.source)+'</p></div></div>').join('')||'<p class="muted">최근 기록 없음</p>';renderFinance()}
+const changeRow=v=>'<div class="row"><div><b>'+esc(v.title)+'</b><p class="muted">'+esc(v.date+' · '+v.source)+'</p></div></div>';
+ const history=notes.changes||[];
+ $('recent').innerHTML=history.slice(0,5).map(changeRow).join('')+(history.length>5?'<details class="more-list"><summary>이전 변경 '+(history.length-5)+'건 보기</summary>'+history.slice(5).map(changeRow).join('')+'</details>':'')||'<p class="muted">최근 기록 없음</p>';
+ setEditAvailability();try{renderMilestones()}catch{}
+}
 function showTab(next){if(!$('task-form').hidden&&!confirm('작성 중인 기록을 닫고 이동할까요?'))return;tab=next;filter='open';$('mainnav').innerHTML=tabs.map(([k,v])=>'<button type="button" data-tab="'+esc(k)+'" class="'+(k===tab?'active':'')+'">'+esc(v)+'</button>').join('');$('milestones').hidden=tab!=='home';$('finance-panel').hidden=!['home','finance'].includes(tab);$('finance-detail').hidden=tab!=='finance';$('budget-panel').hidden=tab!=='budget';$('recent-panel').hidden=tab!=='home';$('notes-panel').hidden=tab==='budget';$('finance-edit-tools').hidden=tab!=='finance';$('notes-title').textContent=tab==='home'?'우선 처리할 일':tab==='finance'?'부동산·자금 결정 및 확인사항':tab;$('move-panel').hidden=!['home','이사·숙소'].includes(tab);$('add-task').hidden=tab==='home';$('filters').hidden=tab==='home';$('task-form').hidden=true;renderNotes()}
 $('mainnav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)};
 function openEditor(section){const frame=$('editor-frame');if(frame.getAttribute('src')&&frame.getAttribute('src')!=='./assets.html?tab='+section){if(!confirm('현재 편집 내용을 원본에서 저장했나요? 다른 편집 화면으로 이동합니다.'))return;frame.removeAttribute('src')}if(!frame.getAttribute('src'))frame.src='./assets.html?tab='+section;$('editor-panel').hidden=false;$('editor-panel').scrollIntoView({behavior:'smooth'})}
 $('open-budget').onclick=()=>openEditor('budget');$('open-finance').onclick=()=>openEditor('cash');
 $('close-editor').onclick=()=>{if(!confirm('원본에서 저장을 완료했나요? 저장하지 않은 입력은 유지되지 않을 수 있습니다.'))return;$('editor-panel').hidden=true;$('editor-frame').removeAttribute('src');refresh()};
 $('migrate-local').onclick=migrateLocal;
-function form(task){editing=task?.id||null;const f=$('task-form');f.hidden=false;f.elements.title.value=task?.title||'';f.elements.category.value=task?.category||(tab==='finance'?'부동산·자금':cats.includes(tab)?tab:cats[0]);f.elements.status.value=task?.status||'check';f.elements.date.value=task?.date||'';f.elements.note.value=task?.note||'';f.elements.title.focus()}
-async function refresh(){const gen=++request;$('refresh').disabled=true;$('error').hidden=true;try{const {data:{user},error:authError}=await auth.auth.getUser();if(gen!==request)return;if(authError||!user||user.id!==uid){location.reload();return}const {data,error}=await auth.from('household_asset_live_plan').select('plan,revision').eq('id',1).maybeSingle();if(gen!==request)return;if(error||!data)throw Error('가족 자금계획 조회 권한 또는 네트워크를 확인하세요.');const next=normalizePlan(data.plan);if(!next.scenarios?.length)throw Error('등록된 시나리오가 없습니다.');const selected=$('scenario').value;p=next;revision=data.revision;$('scenario').replaceChildren(...p.scenarios.map(s=>new Option(s.name,s.id)));if(p.scenarios.some(s=>s.id===selected))$('scenario').value=selected;renderFinance();await refreshNotes();$('sync').textContent='원본 읽기 전용 · 저장 revision '+revision+' · '+new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' 조회'}catch(e){$('error').hidden=false;$('error').textContent=e.message+' 이전 조회값이 남아 있을 수 있습니다.'}finally{if(gen===request)$('refresh').disabled=false}}
+function form(task){if(saving||draft||notesRev===null||sessionInvalid)return;if(!$('task-form').hidden&&!confirm('작성 중인 기록을 닫고 다른 기록을 편집할까요?'))return;editing=task?.id||null;const f=$('task-form');f.hidden=false;f.elements.title.value=task?.title||'';f.elements.category.value=task?.category||(tab==='finance'?'부동산·자금':cats.includes(tab)?tab:cats[0]);f.elements.status.value=task?.status||'check';f.elements.date.value=task?.date||'';f.elements.note.value=task?.note||'';f.elements.title.focus()}
+async function refreshFinance(){
+ try{
+  const {data,error}=await auth.from('household_asset_live_plan').select('plan,revision').eq('id',1).maybeSingle();
+  if(error||!data||data.revision==null)throw Error('가족 자금계획 조회 실패 · 권한 또는 연결 확인');
+  const next=normalizePlan(data.plan);if(!next.scenarios?.length)throw Error('등록된 시나리오가 없습니다.');
+  const changed=revision!==data.revision||!p||lastRenderDay!==todaySeoul();
+  if(changed){
+   const selected=$('scenario').value,previous=p;
+   p=next;
+   try{$('scenario').replaceChildren(...p.scenarios.map(s=>new Option(s.name,s.id)));if(p.scenarios.some(s=>s.id===selected))$('scenario').value=selected;renderFinance();revision=data.revision;lastRenderDay=todaySeoul()}
+   catch(e){p=previous;if(p){$('scenario').replaceChildren(...p.scenarios.map(s=>new Option(s.name,s.id)));if(p.scenarios.some(s=>s.id===selected))$('scenario').value=selected;try{renderFinance()}catch{}}throw Error('자금계획 표시 오류 · 기존 조회값 확인 필요')}
+  }
+  financeAt=stamp();setFinanceStatus('자금 원본 rev '+revision+' · 확인 '+financeAt,'ok');
+ }catch(e){setFinanceStatus(e.message+' · '+(financeAt?'이전 조회값 표시 (확인 '+financeAt+')':'조회되지 않음'),'error')}
+}
+async function refresh(){
+ if(refreshing||sessionInvalid)return;refreshing=true;const gen=++request;$('refresh').disabled=true;$('error').hidden=true;
+ try{
+  await checkIdentity();if(gen!==request)return;
+  await Promise.allSettled([refreshFinance(),refreshNotes()]);
+ }catch(e){$('error').hidden=false;$('error').textContent=e.message+' 이전 조회값일 수 있습니다.';setFinanceStatus('자금 원본 미확인 · 마지막 확인 '+(financeAt||'없음'),'error');setNotesStatus('공유 기록 미확인 · 마지막 확인 '+(notesAt||'없음'),'error')}
+ finally{refreshing=false;$('refresh').disabled=false}
+}
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true;$('login-status').textContent='확인 중';try{const {error}=await auth.auth.signInWithPassword({email:f.elements.email.value,password:f.elements.password.value});if(error)throw Error('로그인 정보를 확인하세요.');location.reload()}catch(e){$('login-status').textContent=e.message}finally{f.elements.password.value='';b.disabled=false}});
-$('refresh').onclick=refresh;$('logout').onclick=async()=>{++request;p=null;notes=blank();$('app').hidden=true;await auth.auth.signOut();location.reload()};$('scenario').onchange=renderFinance;$('move-date').onchange=async e=>{const value=e.target.value;if(!await save({...notes,move:value},'입주 목표일 변경'))$('move-date').value=notes.move};$('filters').onclick=e=>{const b=e.target.closest('[data-filter]');if(b){filter=b.dataset.filter;renderNotes()}};$('tasks').onclick=e=>{const b=e.target.closest('[data-edit]');if(b)form(notes.tasks.find(t=>t.id===b.dataset.edit))};$('add-task').onclick=()=>form();$('cancel-task').onclick=()=>{$('task-form').hidden=true};
+$('refresh').onclick=refresh;$('logout').onclick=async()=>{if(saving){alert('저장 확인이 완료된 뒤 로그아웃하세요.');return}if((!$('task-form').hidden||draft&&!draftDurable)&&!confirm('저장하지 않은 입력이 사라질 수 있습니다. 로그아웃할까요?'))return;++request;await auth.auth.signOut();location.reload()};$('scenario').onchange=renderFinance;$('move-date').onchange=async e=>{const value=e.target.value;if(!await save({...notes,move:value},'입주 목표일 변경'))$('move-date').value=notes.move};$('filters').onclick=e=>{const b=e.target.closest('[data-filter]');if(b){filter=b.dataset.filter;renderNotes()}};$('tasks').onclick=e=>{const b=e.target.closest('[data-edit]');if(b)form(notes.tasks.find(t=>t.id===b.dataset.edit))};$('add-task').onclick=()=>form();$('cancel-task').onclick=()=>{$('task-form').hidden=true};
 $('task-form').elements.category.replaceChildren(...cats.map(c=>new Option(c,c)));$('task-form').elements.status.replaceChildren(...Object.entries(states).map(([k,v])=>new Option(v,k)));
-$('task-form').onsubmit=async e=>{e.preventDefault();const f=e.target,t={id:editing||id(),title:f.elements.title.value,category:f.elements.category.value,status:f.elements.status.value,date:f.elements.date.value,note:f.elements.note.value,source:'직접 수정',updatedAt:new Date().toISOString()};if(await save({...notes,tasks:[...notes.tasks.filter(t=>t.id!==editing),t]},t.title+' '+(editing?'수정':'추가'))){f.hidden=true;renderNotes()}};
-$('import-btn').onclick=()=>$('import-file').click();$('import-file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>1000000)throw Error('기록 파일이 너무 큽니다.');const n=clean(JSON.parse(await f.text()));if(!confirm('가져온 기록을 공유 기록과 비교하고 병합할까요?'))return;const {next}=mergeImport(n);await save(next,'백업 기록 비교·병합')}catch(err){alert(err.message)}finally{e.target.value=''}};
-$('export-btn').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='asset-project-notes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-try{const {data:{user},error}=await auth.auth.getUser();$('startup').hidden=true;if(error||!user){$('login').hidden=false}else{uid=user.id;key='asset-control-notes-v1:'+uid;loadNotes();$('app').hidden=false;showTab('home');await refresh();if(localNotes?.tasks.length&&!localStorage.getItem(key+':migrated'))$('migrate-local').hidden=false;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()})}}catch(e){$('startup').textContent='연결 실패. 새로고침하거나 기존 자산관리에서 로그인하세요.';$('startup').hidden=false}
+$('task-form').onsubmit=async e=>{
+ e.preventDefault();const f=e.target;if(saving||draft||notesRev===null)return;
+ const old=editing?notes.tasks.find(t=>t.id===editing):null;
+ if(editing&&!old){alert('기존 기록을 찾을 수 없습니다. 새로고침하세요.');return}
+ const t={...old,id:editing||id(),title:f.elements.title.value.trim(),category:f.elements.category.value,status:f.elements.status.value,date:f.elements.date.value,note:f.elements.note.value,source:'직접 수정',updatedAt:new Date().toISOString()};
+ if(!t.title){alert('제목을 입력하세요.');return}
+ const tasks=old?notes.tasks.map(x=>x.id===editing?t:x):[...notes.tasks,t];
+ if(await save({...notes,tasks},t.title+' '+(editing?'수정':'추가'))){f.hidden=true;renderNotes()}
+};
+$('import-btn').onclick=()=>$('import-file').click();$('import-file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(saving||draft||notesRev===null)return;const raw=JSON.parse(await f.text());
+ if(raw?.version===2&&Object.hasOwn(raw,'baseRevision')){
+  if(!validDraft(raw))throw Error('복구 파일 형식이 올바르지 않습니다.');
+  if(!confirm('이 복구 파일을 임시 수정으로 불러올까요? 서버에는 아직 저장하지 않습니다. 최신 기록과 비교·재시도를 눌러야 적용됩니다.'))return;
+  draft=raw;draftProblem='';persistDraft();updateRecovery();return;
+ }
+ const n=clean(raw);if(!confirm('가져온 기록을 공유 기록과 비교하고 병합할까요?'))return;const {next}=mergeImport(n);await save(next,'백업 기록 비교·병합')}catch(err){alert(err.message)}finally{e.target.value=''}};
+$('export-btn').onclick=()=>{if(notesRev!==null)downloadJSON(notes,'asset-project-notes.json')};
+try{
+ const {data:{user},error}=await auth.auth.getUser();$('startup').hidden=true;
+ if(error||!user){$('login').hidden=false}
+ else{
+  uid=user.id;key='asset-control-notes-v1:'+uid;loadNotes();$('app').hidden=false;loadDraft();showTab('home');await refresh();
+  try{if(localNotes?.tasks.length&&!localStorage.getItem(key+':migrated'))$('migrate-local').hidden=false}catch{}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+  window.addEventListener('online',()=>refresh());
+  window.addEventListener('storage',e=>{if(!draft&&!saving&&$('task-form').hidden&&e.key?.startsWith(key+':draft-v2:')&&e.newValue)loadDraft()});
+  setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
+ }
+}catch(e){$('startup').textContent='연결 실패. 새로고침하거나 기존 자산관리에서 로그인하세요.';$('startup').hidden=false}
+
 </script></body></html>
